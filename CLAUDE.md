@@ -69,13 +69,13 @@ src/
   routes/             HTTP only: restaurants.py, orders.py, deps.py (Conn, AppClock, IdPath), error_handlers.py
   services/           business rules: restaurants.py, orders.py
   repository/         all SQL, parameterized: restaurants.py, orders.py
-  tracking/           pure Track C domain rules: status_flow.py (Slice 1)
+  tracking/           pure Track C domain rules: status_flow.py (Slice 1), eta.py (Slice 2)
   models.py           Pydantic request/response models, OrderStatus, MAX_ID
   errors.py           NotFoundError, InvalidRequestError, ConflictError
   clock.py            Clock type, utc_now
   db.py, schema.sql   connect(), init_db(); idempotent schema (append new tables at the end)
   seed.py             5 restaurants, 15 menu items
-tests/                conftest.py (temp DB + fixed clock per test, count_rows), test_restaurants.py, test_orders.py, test_status_flow.py
+tests/                conftest.py (temp DB + fixed clock per test, count_rows), test_restaurants.py, test_orders.py, test_status_flow.py, test_eta.py
 AI_LOG.md             AI usage log (8+ entries, Appendix B template)
 README.md             how to run the app and the tests; endpoint and error reference
 CLAUDE.md             this file: my AI rules file. It is the project's AGENTS.md; no separate AGENTS.md
@@ -176,7 +176,7 @@ My optional mode for understanding the code as it's built, which directly prepar
 - Project setup: this `CLAUDE.md`, `.claude/` (skills `spec`, `walkthrough`, `quiz`, `ailog`; output style `learn`; `settings.local.json`), `docs/learning/profile.md` + `log.md`. Ported and adapted from `ExternalReferences/.claude` (setup reference only).
 - Environment: `.venv` (Python 3.11.0) with the approved dependencies, `requirements.txt` (pinned), `pyproject.toml`, `.gitignore` (prepared for later; review before the first commit).
 - **Baseline** (Appendix C, AI-generated): `src/`, `tests/`, `README.md`. Verified: 18 tests pass, `ruff check` and `ruff format --check` clean, two mutation checks caught (line total `*` → `+`; menu lookup ignoring the restaurant), live uvicorn smoke run of all five endpoints plus a 404.
-- `AI_LOG.md`: entries 1–2 (setup), 3 (baseline), 4 (candidate user stories), 5 (`CLAUDE.md` update for the `docs/` move), 6 (Mermaid guide), 7 (Markdown formatting of requirements/design), 8 (`/spec` + `tasks.md`), 9 (Slice 1). My `TODO(me)` fields are still open in all nine.
+- `AI_LOG.md`: entries 1–2 (setup), 3 (baseline), 4 (candidate user stories), 5 (`CLAUDE.md` update for the `docs/` move), 6 (Mermaid guide), 7 (Markdown formatting of requirements/design), 8 (`/spec` + `tasks.md`), 9 (Slice 1), 10 (Slice 2). My `TODO(me)` fields are still open in all ten.
 - `docs/requirements.md` and `docs/design.md` (mine; Markdown formatting by AI, entry 7). `docs/tasks.md` (9 slices, AI-drafted from them, entry 8).
 - `docs/UserStories_Candidates.md`: 16 AI-drafted candidate user stories (US-1…US-16), out-of-scope candidates, and one EARS example, as input for my spec (`AI_LOG.md` entry 4).
 
@@ -186,16 +186,18 @@ My optional mode for understanding the code as it's built, which directly prepar
 
 **Slice 1 done, reviewed and approved (2026-10-30):** `src/tracking/status_flow.py`, `ConflictError` in `src/errors.py`, `tests/test_status_flow.py` (58 tests). 76 tests pass, ruff clean, two mutation checks caught. No HTTP behavior changed yet (Slice 6 wires it in). `AI_LOG.md` entry 9 (my `TODO(me)` fields open).
 
-**Not started:** Slices 2–9.
+**Slice 2 done, approved (2026-10-30):** `src/tracking/eta.py` (`distance_km`, `travel_minutes`, `compute_eta`), `tests/test_eta.py` (16 tests). 92 tests pass, ruff clean, three mutation checks caught. No HTTP behavior changed yet. `AI_LOG.md` entry 10 (my `TODO(me)` fields open).
+
+**Not started:** Slices 3–9.
+
+**Decided (2026-10-30), git:** `.claude/` is committed, for transparency. The baseline goes in as its own first commit, then each slice as its own commit (Slice 1, Slice 2, …). Repo-local identity (set after `git init`, not `--global`): `user.name = Anthony Dominguez`, `user.email = adomin10@nyit.edu` (verified primary email on GitHub account `adomin10`; pushes use that login).
 
 **Decisions pending (mine; don't pick for me)**
-- Whether `.claude/` is committed when the repo is created (`.gitignore` currently excludes only `settings.local.json`).
 - Review the AI-chosen baseline limits (see Baseline) and keep or change them.
-- Whether the baseline goes in as its own first commit (separate from the Track C slices).
 
 **Next**
 1. Review the baseline and fill in my `AI_LOG.md` fields for entries 1–5.
-2. Slice 2 (ETA math).
+2. Slice 3 (schema and seed data; schema change needs my yes).
 
 ## Requirements (every change must)
 

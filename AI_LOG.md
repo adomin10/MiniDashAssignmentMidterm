@@ -136,3 +136,18 @@ One entry per significant AI interaction, using the Appendix B template from the
 | What I verified | Checked the 6 × 6 transition grid against the status flow in `requirements.md`.  |
 | What I changed and why | Kept the two extra tests and the `# fmt: off` grid. 'ruff format failure' is resolved by excluding docs/ from ruff. It is not necessary to include.  |
 | Outcome | Slice 1 complete: status flow rules covered by passing tests. |
+
+---
+
+### Entry 10
+
+| Field | Entry |
+|---|---|
+| Entry # / date | 10 / Oct 30, 2026, ~7:25 pm |
+| Tool, model, mode | Claude Code (VS Code extension), Claude Opus 5.5 (`claude-opus-5-5`), agent mode with auto permissions |
+| Slice | Slice 2: ETA math (pure domain) |
+| Prompt (verbatim or summarized) | Verbatim: "Primary Objective: Begin development of "Slice 2: ETA math (pure domain)." |
+| What the AI produced | `src/tracking/eta.py` (constants, `distance_km`, `travel_minutes`, `compute_eta`) and `tests/test_eta.py` (16 tests: travel-minute boundaries, haversine known values, default distance, ETA per status from the design.md worked example, null ETA when terminal). Before writing, it checked two floating point cases with throwaway scripts. It replaced a planned noisy test input that turned out to be exactly 3.0, and it found that antipodal points push haversine's intermediate value just over 1 but never break `asin`, so it added no clamp. It added a 60°N case and an antipodal case beyond tasks.md, with values derived independently. It ran three mutation checks (all caught) and a smoke run. |
+| What I verified | TODO(me) |
+| What I changed and why | TODO(me) |
+| Outcome | TODO(me) |
