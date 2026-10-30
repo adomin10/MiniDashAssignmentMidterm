@@ -1,0 +1,21 @@
+# Prepared ahead of `git init`; review before the first commit.
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Local SQLite databases (tests use temporary DBs)
+*.db
+*.sqlite
+*.sqlite3
+
+# Secrets
+.env
+.env.*
+
+# Local only, not part of the submission
+ExternalReferences/
+.claude/settings.local.json

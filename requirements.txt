@@ -1,0 +1,9 @@
+# Direct dependencies, pinned. Each was checked on pypi.org before install (2026-10-30).
+# Runtime
+fastapi==0.162.0
+uvicorn==0.54.0
+# Tests (httpx is required by FastAPI's TestClient)
+pytest==9.2.0
+httpx==0.28.1
+# Lint
+ruff==0.17.3

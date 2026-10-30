@@ -1,0 +1,104 @@
+# MiniDash
+
+A small food-delivery REST API (FastAPI + SQLite). Customers browse restaurants and menus, then place and follow orders.
+
+This repository is a CSCI-665 assignment. The baseline (the five endpoints below) was generated with an AI assistant from the assignment's Appendix C prompt and reviewed before use; see `AI_LOG.md`. The feature track being added is **Track C: Live Order Tracking** (specification in `docs/`, once written).
+
+## Requirements
+
+- Python 3.11 or newer
+- Windows PowerShell commands are shown; on macOS/Linux use `.venv/bin/python` instead of `.venv\Scripts\python`.
+
+## Setup
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+```
+
+## Run the app
+
+```powershell
+.venv\Scripts\python -m uvicorn src.main:app --reload
+```
+
+The API listens on http://127.0.0.1:8000; interactive docs are at http://127.0.0.1:8000/docs.
+
+On first start the app creates `minidash.db` in the current folder and seeds five restaurants. Set `MINIDASH_DB` to use a different file. Delete the file to start over.
+
+## Run the tests and the linter
+
+```powershell
+.venv\Scripts\python -m pytest
+.venv\Scripts\python -m ruff check .
+```
+
+Each test gets its own temporary database and a fixed clock, so the tests never touch `minidash.db` and don't depend on the current time.
+
+## Endpoints
+
+| Method | Path | Purpose | Success |
+|---|---|---|---|
+| GET | `/restaurants` | List restaurants: name, cuisine, opening hours (`opens_at`/`closes_at`, `HH:MM`), average prep time | 200 |
+| GET | `/restaurants/{id}/menu` | Menu items (id, name, price in cents) for one restaurant | 200 |
+| POST | `/orders` | Place an order; returns the new order | 201 |
+| GET | `/orders/{id}` | One order with its items, totals, and status | 200 |
+| PATCH | `/orders/{id}/status` | Set the order status | 200 |
+
+**Place an order**
+
+```json
+POST /orders
+{
+  "restaurant_id": 1,
+  "items": [{"menu_item_id": 1, "quantity": 2}, {"menu_item_id": 3, "quantity": 1}],
+  "address": "16 W 61st St, New York, NY"
+}
+```
+
+Rules: 1–50 items, quantity 1–100 per item, address 1–200 characters after trimming, and every item must be on that restaurant's menu. The order starts as `PLACED`, and each line keeps the price at order time.
+
+**Update status**
+
+```json
+PATCH /orders/1/status
+{"status": "PREPARING"}
+```
+
+Allowed values: `PLACED`, `PREPARING`, `READY`, `PICKED_UP`, `DELIVERED`, `CANCELLED`. The baseline accepts any of them in any order; enforcing a status flow is part of the feature track.
+
+**Errors** always have this shape:
+
+```json
+{"error": {"code": "ORDER_NOT_FOUND", "message": "Order 42 does not exist."}}
+```
+
+| Status | Code | When |
+|---|---|---|
+| 404 | `RESTAURANT_NOT_FOUND` | The restaurant in the URL doesn't exist |
+| 404 | `ORDER_NOT_FOUND` | The order in the URL doesn't exist |
+| 422 | `UNKNOWN_RESTAURANT` | The order body names a restaurant that doesn't exist |
+| 422 | `INVALID_MENU_ITEM` | An item isn't on that restaurant's menu |
+| 422 | `VALIDATION_ERROR` | The body or a path parameter has the wrong shape or is out of range (`details` lists the problems) |
+
+## Project layout
+
+```
+src/
+  main.py            uvicorn entry point
+  app.py             create_app(db_path, clock): wires the routers, error handlers, and DB
+  routes/            HTTP layer: request parsing, response models, error-to-HTTP mapping
+  services/          business rules
+  repository/        all SQL (parameterized)
+  models.py          request/response models and OrderStatus
+  errors.py          domain errors raised by services
+  clock.py           injectable clock
+  db.py, schema.sql  connection setup and schema
+  seed.py            the five seeded restaurants and their menus
+tests/               pytest suite
+docs/                requirements, design, tasks (feature track)
+AI_LOG.md            AI usage log
+CLAUDE.md            AI assistant rules file
+```
+
+There's no authentication; that's out of scope for this assignment.
