@@ -1,0 +1,27 @@
+/effort high
+
+The primary project's instructions are reserved within "MiniDash Assignment Midterm.pdf". This file serves the purpose of establishing baselines and guidelines for the working Claude agents to be associated with this project. Primary work on the project has not begun yet.
+
+Familiarize with the contents of the "ExternalReferences" folder. The contents of the "ExternalReferences" folder contains files from another project that utilizes Claude agents for various levels of assistance. Of note within that folder, key files include "CLAUDE.md" and the contents of the ".claude" subfolder. "ExternalReferences" is not to be considered as a part of the project itself, nor is it to be considered for any part of the design of the primary project, and exists solely for project and Claude agent setup for the main "MiniDash" project.
+
+Unlike the project files referenced in "ExternalReferences," this project is a single-person project and NOT a group project. Any considerations for group project guidelines are to be discarded.
+
+Familiarize with the "MiniDash Assignment Midterm.pdf" file detailing the primary project's instructions. This is the primary baseline document for the rest of the project to abide by. Do not carry out any portions of the assignment without my express approval. This stage is for project setup.
+
+Primary objectives:
+
+- Generate a CLAUDE.md file tailored to the specs of the primary project as outlined in "MiniDash Assignment Midterm.pdf." Use the "ExternalReferences" folder's "CLAUDE.md" to establish key rules, testing requirements, and report formatting.
+	- Importantly:
+		- Don't push without explicit approval.
+		- Never delete files, force-push, drop tables, or run destructive commands without asking.
+		- Read the relevant code before changing it. Don't guess at the schema, endpoints, or file contents.
+		
+- Port over the contents of "ExternalReferences\.claude" to the primary project directory, adapted to the format for this project. 
+	- The "spec" SKILL must be preserved in the adapted files.
+	- The "ExternalReferences\.claude" directory and its content is NOT to be used for the primary project.
+		
+- Independent ancillary file generation and modification is permitted to aid in the completion of this project.
+
+Note: No git repository is to be set up without my approval. The Git repository will be established and finalized later for professorial review. Otherwise, all files will live locally on this machine.
+
+Note: Chosen programming language is Python.

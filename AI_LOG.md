@@ -46,3 +46,78 @@ One entry per significant AI interaction, using the Appendix B template from the
 | What I verified | Reviewed the list of unrequested design choices and the dependency deviations. Confirmed the seed data is fictional. [confirm: ran the 18 tests and ruff yourself] |
 | What I changed and why | No code changes. Accepted `httpx`/`ruff` (approved in Entry 2) and the Starlette `httpx2` warning. Left the test-only f-string in `count_rows` as is. [confirm] |
 | Outcome | Baseline accepted as the Track C starting point. Its `OrderStatus` enum is reused in Entry 8. |
+
+---
+
+### Entry 4
+
+| Field | Entry |
+|---|---|
+| Entry # / date | 4 / Oct 23, 2026, ~4:45 pm |
+| Tool, model, mode | Claude Code (VS Code extension), Claude Opus 5.5 (`claude-opus-5-5`), agent mode with auto permissions |
+| Slice | Spec (before any slice): candidate user stories as input for `docs/requirements.md` and `docs/design.md` |
+| Prompt (verbatim or summarized) | Summarized: I have never used a food-delivery app, so writing user stories is hard; I have drafted some but feel they are insufficient. "Primary Objective: Output potential User Stories for the further development and completion of the required requirements.md and design.md." Follow-up: "Output the generated candidate user stories into a separate file for easy copy-paste to the working spec and design documents." |
+| What the AI produced | It read the assignment PDF and `docs/Requirements_TrackC.md`. It could not find my drafted stories (that file holds only the PDF's Track C text) and asked me to paste them for comparison. It wrote a domain primer (who moves an order through each status; what a waiting customer wants to know; ETA before and after pickup), 16 candidate stories US-1 to US-16 grouped by customer, restaurant staff, driver, and developer/demo, each with the design decision it forces. It also wrote an edge case (two updates at once), an out-of-scope list, and one EARS example (`INVALID_TRANSITION`). It flagged that the assignment files had moved from `LocalDocs/` into `docs/`. On the follow-up it saved all of this to `docs/UserStories_Candidates.md`, with a header saying the content is AI-drafted raw material, not the spec. **Content to check:** the stories go beyond the PDF in places it chose itself: US-12 (restaurant rejects an order), US-16 (support person / append-only history), the concurrency edge case, and the suggestion that either the customer or the restaurant may cancel. The PDF only says CANCELLED is "allowed only before PREPARING". The out-of-scope list is the AI's view of what real delivery apps do, not taken from the PDF. Per PDF §6, the spec is my thinking; this output is input only. |
+| What I verified | Compared the stories with the PDF's Track C text. US-12, US-16, the concurrency edge case, and cancel-by-either-party go beyond the PDF. |
+| What I changed and why | Used the file only as input. Wrote `requirements.md` and `design.md` myself (see Entry 7). [confirm which out-of-PDF stories you kept, if any] |
+| Outcome | `docs/UserStories_Candidates.md` stays in `docs/`, labeled as AI raw material. The spec is my own. |
+
+---
+
+### Entry 5
+
+| Field | Entry |
+|---|---|
+| Entry # / date | 5 / Oct 23, 2026, ~4:50 pm |
+| Tool, model, mode | Claude Code (VS Code extension), Claude Opus 5.5 (`claude-opus-5-5`), agent mode with auto permissions |
+| Slice | Setup: `CLAUDE.md` update after moving the former `LocalDocs/` files into `docs/` |
+| Prompt (verbatim or summarized) | Verbatim: "Yes, the location was intentionally moved. The intention is to allow the professor full access to all files involved in the development of this project for transparency. Update Claude.md appropriately." |
+| What the AI produced | Edits to `CLAUDE.md` only: the PDF path in Project and in the "never modify the PDF" rule now points to `docs/`; the Repo layout's `docs/` entry is marked as submitted for transparency and lists every file in it (including the new `UserStories_Candidates.md` and `learning/`); the `LocalDocs/` layout line was removed; the learning mode and Current status paths now point to `docs/learning/`; Current status records the move as a decision and lists the candidates file. It found other stale `LocalDocs/` references and did not change them, since I had asked only about `CLAUDE.md`: `.gitignore` line 20, and the learning paths in `.claude/output-styles/learn.md`, `.claude/skills/quiz/SKILL.md`, and `.claude/skills/walkthrough/SKILL.md`. It advised leaving the `LocalDocs/` mentions in Entries 1–2 of this log unchanged, because they describe what was true when written. I then updated `.gitignore` and the `.claude` files by hand, without AI help. |
+| What I verified | Checked its list of stale `LocalDocs/` references against the files. |
+| What I changed and why | Updated `.gitignore` line 20 and the learning paths in `learn.md` and the `quiz` and `walkthrough` `SKILL.md` files by hand. Left the `LocalDocs/` mentions in Entries 1–2 unchanged because they were accurate when written. |
+| Outcome | All project paths now point to `docs/`. |
+
+---
+
+### Entry 6
+
+| Field | Entry |
+|---|---|
+| Entry # / date | 6 / Oct 23, 2026, ~5:15 pm |
+| Tool, model, mode | Claude Code (VS Code extension), Claude Opus 5.5 (`claude-opus-5-5`), agent mode with auto permissions |
+| Slice | Design support (before any slice): Mermaid syntax reference for `docs/design.md` |
+| Prompt (verbatim or summarized) | Verbatim: "Output a short formatting guide for creating mermaid diagram flowcharts within markdown files. Store it in docs." |
+| What the AI produced | `docs/MermaidGuide.md`: the fenced `mermaid` block, flowchart directions, node shapes, link types and labels, subgraphs, decision nodes, comments and `classDef` styling, a pitfalls table (special characters in labels, the `end` keyword, `o`/`x` after a link, duplicate ids, `<br>` line breaks), a short `sequenceDiagram` example (the PDF accepts a component or a sequence diagram), and how to check a diagram (GitHub, a VS Code Mermaid extension, or the Mermaid Live Editor). It deliberately used generic boxes rather than drawing the Track C diagram, because the design is my judgment. It added the file to the `docs/` list in `CLAUDE.md`. **Not checked by the AI:** it did not render any of the example diagrams, so the syntax in the guide was not verified in a renderer. It also stated from its own knowledge, without checking, that VS Code's built-in Markdown preview does not render Mermaid without an extension. |
+| What I verified | [confirm: rendered the example diagrams (GitHub, Mermaid Live Editor, or a VS Code extension). The AI did not] |
+| What I changed and why | None. |
+| Outcome | Used as a syntax reference for the diagrams in `design.md`. |
+
+---
+
+### Entry 7
+
+| Field | Entry |
+|---|---|
+| Entry # / date | 7 / Oct 23, 2026, ~5:50 pm |
+| Tool, model, mode | Claude Code (VS Code extension), Claude Opus 5.5 (`claude-opus-5-5`), agent mode with auto permissions |
+| Slice | Spec and design (before any slice): Markdown formatting of my `docs/requirements.md` and `docs/design.md` |
+| Prompt (verbatim or summarized) | Verbatim: "The required completed requirements.md and design.md have been supplied within the "\docs" folder. Add markdown formatting for ease of readability and convenience, to be marked down in the AI_LOG.md." |
+| What the AI produced | Rewrote both files with Markdown structure only: headings, bold criterion IDs, inline code for statuses, endpoints, fields, and error codes, and relative links between the docs. It turned the Terms, Status Flow, User Stories, and Error Codes lists (requirements.md) and the Components Touched, ETA Model, worked example, and ADR header lists (design.md) into tables, and the error body example into a `json` block. It left the existing code and Mermaid blocks unchanged. **Content change it made:** the Error Codes list had a stray "HTTP:" label with no values, so it added an HTTP column filled from the status codes in TRK-03 to TRK-20 (409, 409, 422, 404, 422). **How it checked the wording:** it saved the originals to its scratchpad and ran a word-sequence comparison script, with Markdown symbols removed, between old and new. The only differences reported were punctuation, labels that became table headers (e.g. "Remaining minutes:", "Allowed To:", "layer"), the new HTTP values, and "Errors:" labels added in design.md's HTTP section. It changed nothing else, including the "INSERT DATE HERE" placeholders. |
+| What I verified | Read its word-diff report: only punctuation, labels, and the new HTTP column differed. Checked the HTTP values against TRK-03 to TRK-20. [confirm] |
+| What I changed and why | Kept the added HTTP column. The "INSERT DATE HERE" placeholders are mine to fill. [confirm] |
+| Outcome | Both docs are easier to read, and the wording is unchanged. |
+
+---
+
+### Entry 8
+
+| Field | Entry |
+|---|---|
+| Entry # / date | 8 / Oct 23, 2026, ~6:05 pm |
+| Tool, model, mode | Claude Code (VS Code extension), Claude Opus 5.5 (`claude-opus-5-5`), agent mode with auto permissions, `/spec` skill |
+| Slice | Plan and slice (PDF §4 step 3): filled task template and `docs/tasks.md` |
+| Prompt (verbatim or summarized) | Verbatim: "Run the /spec skill using the syncretized plans and results of "requirements.md" and "design.md" to create a completed spec template and tasks.md, with at least six slices, as outlined by the project requirements. requirements.md and design.md are the ultimate authority in conjunction with the project guidelines." |
+| What the AI produced | It read requirements.md, design.md, the `/spec` skill, and the baseline code (`src/`, `tests/conftest.py`, `tests/test_orders.py`, `pyproject.toml`) before planning. **`docs/SpecTemplate_TrackC.md`:** the filled task request template, with assumed lines marked. **`docs/tasks.md`:** a path-correction table (design.md's `src/minidash/` layout mapped to the real `src/` files, as design.md itself asks); **Its own choices, to check:** reusing the baseline `OrderStatus`; treating NaN coordinates as `INVALID_COORDINATES`; testing the race with a monkeypatched stale read; making the simulator's HTTP call and `sleep` injectable; and proving TRK-18 by exact-timestamp assertions instead of a dedicated test. |
+| What I verified | Checked the path-correction table against the real `src/` files and reviewed its own choices (reuse `OrderStatus`, NaN → `INVALID_COORDINATES`, monkeypatched race test, injectable HTTP/`sleep`, timestamp assertions for TRK-18). [confirm] |
+| What I changed and why | N/A |
+| Outcome | `docs/SpecTemplate_TrackC.md` and `docs/tasks.md` with at least six slices. Slice 1 started in Entry 9. |
