@@ -36,3 +36,32 @@ CREATE TABLE IF NOT EXISTS order_items (
 
 CREATE INDEX IF NOT EXISTS idx_menu_items_restaurant ON menu_items (restaurant_id);
 CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items (order_id);
+
+-- Track C: Live Order Tracking. New 1:1 tables instead of new columns, so the baseline
+-- statements above stay unchanged (ALTER TABLE ... ADD COLUMN would fail on the second run).
+
+-- One row per restaurant (1:1 with restaurants)
+CREATE TABLE IF NOT EXISTS restaurant_locations (
+    restaurant_id INTEGER PRIMARY KEY REFERENCES restaurants (id),
+    lat           REAL    NOT NULL,
+    lng           REAL    NOT NULL
+);
+
+-- One row per order (1:1 with orders)
+CREATE TABLE IF NOT EXISTS order_tracking (
+    order_id             INTEGER PRIMARY KEY REFERENCES orders (id),
+    delivery_lat         REAL    NULL,
+    delivery_lng         REAL    NULL,
+    estimated_arrival_at TEXT    NULL  -- ISO 8601 UTC, NULL once terminal
+);
+
+-- One row per status the order has entered; never edited or deleted
+CREATE TABLE IF NOT EXISTS order_status_history (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    order_id   INTEGER NOT NULL REFERENCES orders (id),
+    status     TEXT    NOT NULL CHECK (status IN
+                 ('PLACED', 'PREPARING', 'READY', 'PICKED_UP', 'DELIVERED', 'CANCELLED')),
+    changed_at TEXT    NOT NULL  -- ISO 8601 UTC
+);
+
+CREATE INDEX IF NOT EXISTS idx_status_history_order ON order_status_history (order_id, id);

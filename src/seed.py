@@ -1,4 +1,4 @@
-"""Seed data: five fictional restaurants with three menu items each.
+"""Seed data: five fictional restaurants with three menu items each, and their locations.
 
 Ids are fixed so tests can refer to known rows.
 """
@@ -33,6 +33,15 @@ MENU_ITEMS = [
     (15, 5, "Chocolate Milkshake", 650),
 ]
 
+# (restaurant_id, lat, lng): approximate Manhattan neighborhood points, not real addresses
+RESTAURANT_LOCATIONS = [
+    (1, 40.7158, -73.9970),  # Chinatown
+    (2, 40.7193, -73.9973),  # Little Italy
+    (3, 40.7831, -73.9712),  # Upper West Side
+    (4, 40.7440, -73.9822),  # Murray Hill
+    (5, 40.7069, -74.0113),  # Financial District
+]
+
 
 def seed(conn: sqlite3.Connection) -> None:
     conn.executemany(
@@ -43,4 +52,8 @@ def seed(conn: sqlite3.Connection) -> None:
     conn.executemany(
         "INSERT INTO menu_items (id, restaurant_id, name, price_cents) VALUES (?, ?, ?, ?)",
         MENU_ITEMS,
+    )
+    conn.executemany(
+        "INSERT INTO restaurant_locations (restaurant_id, lat, lng) VALUES (?, ?, ?)",
+        RESTAURANT_LOCATIONS,
     )

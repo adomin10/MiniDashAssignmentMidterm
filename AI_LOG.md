@@ -43,7 +43,7 @@ One entry per significant AI interaction, using the Appendix B template from the
 | Slice | Baseline (not graded): MiniDash API generated from Appendix C |
 | Prompt (verbatim or summarized) | Decisions, then the Appendix C prompt verbatim. Decisions: CLAUDE.md serves as the AGENTS.md (no separate file); use `httpx`; Track C chosen; "Generate the baseline according to Appendix C. No repository baseline was provided." Appendix C: "Create a small food-delivery REST API called MiniDash in Python with FastAPI and SQLite. Tables: restaurants (id, name, cuisine, opens_at, closes_at, avg_prep_minutes), menu_items (id, restaurant_id, name, price_cents), orders (id, restaurant_id, status, total_cents, address, created_at) and order_items. Endpoints: GET /restaurants, GET /restaurants/{id}/menu, POST /orders, GET /orders/{id}, PATCH /orders/{id}/status. Use a layered structure (routes, services, repository). Seed 5 restaurants. Add pytest tests for each endpoint and a README with run instructions. Do not add authentication or any dependency beyond fastapi, uvicorn, and pytest." |
 | What the AI produced | `src/` with routes/services/repository layers, `schema.sql`, `seed.py` (5 fictional restaurants, 15 menu items), `tests/` (18 tests: every endpoint, plus 404s, invalid bodies, and checks that failed orders store nothing), `README.md`, `pyproject.toml`. Beyond the Appendix C prompt: `httpx` and `ruff` (both approved in Entry 2, but outside Appendix C's dependency list). **Unrequested design choices** to review: a JSON error format `{"error": {"code", "message"}}` with codes, including a handler that reshapes FastAPI's 422 responses; an injected clock for `created_at`; an `order_items.unit_price_cents` column that stores the price at order time; limits it invented (1–50 items, quantity 1–100, address ≤ 200 chars, ids ≤ 2^63−1 so huge ids give 422 instead of a 500); two indexes; an `OrderStatus` enum that already uses Track C's six status names (PATCH accepts any of them in any order, with no transition rules); `check_same_thread=False` on SQLite connections, justified by how FastAPI runs dependencies on worker threads (from the AI's knowledge; not tested). **Its own defects, caught by its checks:** the first draft failed `ruff check` (2 × UP017, `timezone.utc` instead of `datetime.UTC`) and `ruff format --check` (2 files); both fixed. The test helper `count_rows` builds its SQL with an f-string table name (test-only, fixed names, but not parameterized). Verification it ran: 18/18 tests pass; ruff clean; mutation checks (line total `*` → `+` failed 3 tests; menu lookup ignoring the restaurant failed 1 test; files restored and compared); live uvicorn smoke run of all five endpoints plus a 404, using a throwaway DB. One pytest warning remains (Starlette suggesting `httpx2`; accepted). |
-| What I verified | Reviewed the list of unrequested design choices and the dependency deviations. Confirmed the seed data is fictional. [confirm: ran the 18 tests and ruff yourself] |
+| What I verified | Reviewed the list of unrequested design choices and the dependency deviations. Confirmed the seed data is fictional. |
 | What I changed and why | No code changes. Accepted `httpx`/`ruff` (approved in Entry 2) and the Starlette `httpx2` warning. Left the test-only f-string in `count_rows` as is. [confirm] |
 | Outcome | Baseline accepted as the Track C starting point. Its `OrderStatus` enum is reused in Entry 8. |
 
@@ -88,7 +88,7 @@ One entry per significant AI interaction, using the Appendix B template from the
 | Slice | Design support (before any slice): Mermaid syntax reference for `docs/design.md` |
 | Prompt (verbatim or summarized) | Verbatim: "Output a short formatting guide for creating mermaid diagram flowcharts within markdown files. Store it in docs." |
 | What the AI produced | `docs/MermaidGuide.md`: the fenced `mermaid` block, flowchart directions, node shapes, link types and labels, subgraphs, decision nodes, comments and `classDef` styling, a pitfalls table (special characters in labels, the `end` keyword, `o`/`x` after a link, duplicate ids, `<br>` line breaks), a short `sequenceDiagram` example (the PDF accepts a component or a sequence diagram), and how to check a diagram (GitHub, a VS Code Mermaid extension, or the Mermaid Live Editor). It deliberately used generic boxes rather than drawing the Track C diagram, because the design is my judgment. It added the file to the `docs/` list in `CLAUDE.md`. **Not checked by the AI:** it did not render any of the example diagrams, so the syntax in the guide was not verified in a renderer. It also stated from its own knowledge, without checking, that VS Code's built-in Markdown preview does not render Mermaid without an extension. |
-| What I verified | [confirm: rendered the example diagrams (GitHub, Mermaid Live Editor, or a VS Code extension). The AI did not] |
+| What I verified | Rendered the example diagrams. The AI did not. |
 | What I changed and why | None. |
 | Outcome | Used as a syntax reference for the diagrams in `design.md`. |
 
@@ -148,6 +148,21 @@ One entry per significant AI interaction, using the Appendix B template from the
 | Slice | Slice 2: ETA math (pure domain) |
 | Prompt (verbatim or summarized) | Verbatim: "Primary Objective: Begin development of "Slice 2: ETA math (pure domain)." |
 | What the AI produced | `src/tracking/eta.py` (constants, `distance_km`, `travel_minutes`, `compute_eta`) and `tests/test_eta.py` (16 tests: travel-minute boundaries, haversine known values, default distance, ETA per status from the design.md worked example, null ETA when terminal). Before writing, it checked two floating point cases with throwaway scripts. It replaced a planned noisy test input that turned out to be exactly 3.0, and it found that antipodal points push haversine's intermediate value just over 1 but never break `asin`, so it added no clamp. It added a 60°N case and an antipodal case beyond tasks.md, with values derived independently. It ran three mutation checks (all caught) and a smoke run. |
-| What I verified | TODO(me) |
-| What I changed and why | TODO(me) |
-| Outcome | TODO(me) |
+| What I verified | Checked the constants and the per-status ETA results against the worked example in design.md. |
+| What I changed and why | N/A |
+| Outcome | Slice 2 complete: ETA math is covered by passing tests and ready to be wired into the API in a later slice. |
+
+---
+
+### Entry 11
+
+| Field | Entry |
+|---|---|
+| Entry # / date | 11 / Oct 30, 2026, ~7:45 pm |
+| Tool, model, mode | Claude Code (VS Code extension), Claude Opus 5.5 (`claude-opus-5-5`), agent mode with auto permissions |
+| Slice | Slice 3: Schema and seed data |
+| Prompt (verbatim or summarized) | Verbatim: "Fold the CLAUDE.md change into the Slice 3 commit. Begin development of Slice 3." |
+| What the AI produced | Three tables and an index appended to `src/schema.sql` from design.md's DDL, `RESTAURANT_LOCATIONS` in `src/seed.py` (approximate Manhattan neighborhood points), and `tests/test_schema.py` (5 tests, with a positive control and message match so a foreign-key error can't pass the CHECK test). It ran two mutation checks (both caught) and a smoke run. It found that a database created before this slice gets the new tables but no locations, and flagged it instead of changing `db.py`. It updated `CLAUDE.md` for the initialized repo. |
+| What I verified | Checked the new tables and index against design.md’s DDL, and that the baseline statements are unchanged. |
+| What I changed and why | None. |
+| Outcome | Slice 3 complete: tracking tables and seeded restaurant locations, with passing tests, committed. |

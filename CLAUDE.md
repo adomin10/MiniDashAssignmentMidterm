@@ -73,15 +73,15 @@ src/
   models.py           Pydantic request/response models, OrderStatus, MAX_ID
   errors.py           NotFoundError, InvalidRequestError, ConflictError
   clock.py            Clock type, utc_now
-  db.py, schema.sql   connect(), init_db(); idempotent schema (append new tables at the end)
-  seed.py             5 restaurants, 15 menu items
-tests/                conftest.py (temp DB + fixed clock per test, count_rows), test_restaurants.py, test_orders.py, test_status_flow.py, test_eta.py
+  db.py, schema.sql   connect(), init_db(); idempotent schema (append new tables at the end); Track C tables restaurant_locations, order_tracking, order_status_history (Slice 3)
+  seed.py             5 restaurants, 15 menu items, 5 restaurant locations
+tests/                conftest.py (temp DB + fixed clock per test, count_rows), test_restaurants.py, test_orders.py, test_status_flow.py, test_eta.py, test_schema.py
 AI_LOG.md             AI usage log (8+ entries, Appendix B template)
 README.md             how to run the app and the tests; endpoint and error reference
 CLAUDE.md             this file: my AI rules file. It is the project's AGENTS.md; no separate AGENTS.md
 pyproject.toml        pytest + ruff settings
 requirements.txt      pinned dependencies (approved list only)
-.gitignore            prepared ahead of git init
+.gitignore            reviewed at the first commit
 .venv/                local virtual environment (never committed)
 .claude/              skills and output style (see "Task request template", "Learning mode")
 ExternalReferences/   LOCAL ONLY. NOT part of this project (see Rules)
@@ -170,17 +170,19 @@ My optional mode for understanding the code as it's built, which directly prepar
 
 `/ailog [slice or topic]` drafts an `AI_LOG.md` entry in the Appendix B format (`.claude/skills/ailog/SKILL.md`). Claude fills only the factual fields it witnessed; **"What I verified", "What I changed and why", and "Outcome" are mine** and stay marked for me to write.
 
+**When I ask for a task to be logged** (decided 2026-10-30), Claude appends the entry to `AI_LOG.md` itself as soon as the task is done, instead of only drafting it in the report. My three fields stay `TODO(me)` unless I supply the text, which is then used word for word. The entry goes in that slice's commit.
+
 ## Current status (as of 2026-10-30)
 
 **Done**
 - Project setup: this `CLAUDE.md`, `.claude/` (skills `spec`, `walkthrough`, `quiz`, `ailog`; output style `learn`; `settings.local.json`), `docs/learning/profile.md` + `log.md`. Ported and adapted from `ExternalReferences/.claude` (setup reference only).
 - Environment: `.venv` (Python 3.11.0) with the approved dependencies, `requirements.txt` (pinned), `pyproject.toml`, `.gitignore` (prepared for later; review before the first commit).
 - **Baseline** (Appendix C, AI-generated): `src/`, `tests/`, `README.md`. Verified: 18 tests pass, `ruff check` and `ruff format --check` clean, two mutation checks caught (line total `*` → `+`; menu lookup ignoring the restaurant), live uvicorn smoke run of all five endpoints plus a 404.
-- `AI_LOG.md`: entries 1–2 (setup), 3 (baseline), 4 (candidate user stories), 5 (`CLAUDE.md` update for the `docs/` move), 6 (Mermaid guide), 7 (Markdown formatting of requirements/design), 8 (`/spec` + `tasks.md`), 9 (Slice 1), 10 (Slice 2). My `TODO(me)` fields are still open in all ten.
+- `AI_LOG.md`: entries 1–2 (setup), 3 (baseline), 4 (candidate user stories), 5 (`CLAUDE.md` update for the `docs/` move), 6 (Mermaid guide), 7 (Markdown formatting of requirements/design), 8 (`/spec` + `tasks.md`), 9 (Slice 1), 10 (Slice 2), 11 (Slice 3). My `TODO(me)` fields are filled in for 10 and 11; still open in 1–9.
 - `docs/requirements.md` and `docs/design.md` (mine; Markdown formatting by AI, entry 7). `docs/tasks.md` (9 slices, AI-drafted from them, entry 8).
 - `docs/UserStories_Candidates.md`: 16 AI-drafted candidate user stories (US-1…US-16), out-of-scope candidates, and one EARS example, as input for my spec (`AI_LOG.md` entry 4).
 
-**Decided (2026-10-30):** stack and linter (see Stack); `httpx`, not `httpx2`; Track C; baseline from Appendix C; `CLAUDE.md` is the project's AGENTS.md. Git: no repo until my first explicitly declared commit (see Rules). The former `LocalDocs/` contents (assignment PDF, setup specs, learning files) moved into `docs/` and are submitted, so the professor has full access to every file used in development.
+**Decided (2026-10-30):** stack and linter (see Stack); `httpx`, not `httpx2`; Track C; baseline from Appendix C; `CLAUDE.md` is the project's AGENTS.md. Git: repo initialized 2026-10-30 (see Rules). The former `LocalDocs/` contents (assignment PDF, setup specs, learning files) moved into `docs/` and are submitted, so the professor has full access to every file used in development.
 
 **Decided (2026-10-30), D1–D6 in `docs/tasks.md`:** keep the baseline `{"error": …}` body; where `design.md` conflicted with the baseline, the baseline wins: its error classes (plus one new `ConflictError` → 409), its `Clock` callable injected through `create_app`, `datetime` timestamps serialized with `Z`, plain service functions, and an append-only `schema.sql` (new 1:1 tables `restaurant_locations` and `order_tracking` instead of new columns). `requirements.md`, `design.md`, `tasks.md`, and `SpecTemplate_TrackC.md` were updated to match.
 
@@ -188,7 +190,9 @@ My optional mode for understanding the code as it's built, which directly prepar
 
 **Slice 2 done, approved (2026-10-30):** `src/tracking/eta.py` (`distance_km`, `travel_minutes`, `compute_eta`), `tests/test_eta.py` (16 tests). 92 tests pass, ruff clean, three mutation checks caught. No HTTP behavior changed yet. `AI_LOG.md` entry 10 (my `TODO(me)` fields open).
 
-**Not started:** Slices 3–9.
+**Slice 3 done, committed (2026-10-30):** schema change approved by me. `src/schema.sql` (3 tables + index appended), `src/seed.py` (`RESTAURANT_LOCATIONS`), `tests/test_schema.py` (5 tests). 97 tests pass, ruff clean, two mutation checks caught. Known: a DB created before Slice 3 gets the tables but no locations (seed runs only on an empty DB); delete it to rebuild. `AI_LOG.md` entry 11.
+
+**Not started:** Slices 4–9.
 
 **Decided (2026-10-30), git:** `.claude/` is committed, for transparency. The baseline goes in as its own first commit, then each slice as its own commit (Slice 1, Slice 2, …). Repo-local identity (set after `git init`, not `--global`): `user.name = Anthony Dominguez`, `user.email = adomin10@nyit.edu` (verified primary email on GitHub account `adomin10`; pushes use that login).
 
@@ -197,7 +201,7 @@ My optional mode for understanding the code as it's built, which directly prepar
 
 **Next**
 1. Review the baseline and fill in my `AI_LOG.md` fields for entries 1–5.
-2. Slice 3 (schema and seed data; schema change needs my yes).
+2. Slice 4 (tracking starts when an order is placed).
 
 ## Requirements (every change must)
 
@@ -216,9 +220,8 @@ My optional mode for understanding the code as it's built, which directly prepar
 
 - **ExternalReferences/** is a different project kept only as a setup reference. Never use it for this project's design, code, docs, or decisions, never modify it, and don't cite it in deliverables. `ExternalReferences/.claude` is not used by this project.
 - **Git:**
-  - Don't `git init` until I explicitly declare the first commit; initialize the repo as part of that commit, not before. Don't create a remote without my approval.
-  - Until then, keep a draft commit message (with its AI-use note) for every finished slice in the task report, so each slice can still become its own commit.
-  - Once a repo exists: one commit per slice, message says what changed **and how AI was used** (e.g. "Reject CANCELLED after PREPARING (AI-assisted; rewrote the transition table by hand)"). Don't commit unless I ask.
+  - Repo initialized 2026-10-30 on branch `main`; first five commits: baseline, spec package, Slice 1, ruff `docs/` exclusion, Slice 2. No remote yet: don't create one without my approval.
+  - One commit per slice, message says what changed **and how AI was used** (e.g. "Reject CANCELLED after PREPARING (AI-assisted; rewrote the transition table by hand)"). Don't commit unless I ask.
   - Don't push without explicit approval. Never force-push or rewrite history without asking.
 - **Ask before you:**
   - add any dependency. First verify it on the official registry (PyPI): exact name, maintainer, that it's the package intended. Report the registry URL.
@@ -254,4 +257,4 @@ My optional mode for understanding the code as it's built, which directly prepar
 7. Assumptions you made
 8. Follow-ups and known issues, including anything I should be ready to explain
 9. A draft commit message with an AI-use note
-10. A draft `AI_LOG.md` entry (as `/ailog` would produce: my fields left for me)
+10. The `AI_LOG.md` entry (as `/ailog` would produce: my fields left for me), written to the file if I asked for logging, otherwise as a draft
