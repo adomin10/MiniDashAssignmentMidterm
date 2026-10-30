@@ -14,3 +14,7 @@ class NotFoundError(AppError):
 
 class InvalidRequestError(AppError):
     """The request is well-formed but refers to something invalid (e.g. an unknown menu item)."""
+
+
+class ConflictError(AppError):
+    """The request is valid but not allowed in the resource's current state (e.g. a bad transition)."""

@@ -121,3 +121,18 @@ One entry per significant AI interaction, using the Appendix B template from the
 | What I verified | Checked the path-correction table against the real `src/` files and reviewed its own choices (reuse `OrderStatus`, NaN → `INVALID_COORDINATES`, monkeypatched race test, injectable HTTP/`sleep`, timestamp assertions for TRK-18). [confirm] |
 | What I changed and why | N/A |
 | Outcome | `docs/SpecTemplate_TrackC.md` and `docs/tasks.md` with at least six slices. Slice 1 started in Entry 9. |
+
+---
+
+### Entry 9
+
+| Field | Entry |
+|---|---|
+| Entry # / date | 9 / Oct 30, 2026, ~6:45 pm |
+| Tool, model, mode | Claude Code (VS Code extension), Claude Opus 5.5 (`claude-opus-5-5`), agent mode with auto permissions |
+| Slice | Slice 1: Status flow rules (pure domain) |
+| Prompt (verbatim or summarized) | Verbatim: "Primary Objective: Begin development of "Slice 1: Status flow rules (pure domain)." If any additional clarification is needed, or if additional materials are needed, halt and inform me." |
+| What the AI produced | `src/tracking/status_flow.py` (`ALLOWED_TRANSITIONS`, `TERMINAL`, `parse_status`, `validate_transition`, `next_status`), `ConflictError` in `src/errors.py`, and `tests/test_status_flow.py` (58 tests: a hand-written 6 × 6 grid, cancel and terminal cases, unknown statuses, `next_status`). It added two tests not in tasks.md and used `# fmt: off` to keep the grid aligned. It ran two mutation checks (both caught) and a smoke run. It flagged that `ruff format --check .` fails on `docs/design.md`, and fixed a stale filename in `CLAUDE.md`. |
+| What I verified | Checked the 6 × 6 transition grid against the status flow in `requirements.md`.  |
+| What I changed and why | Kept the two extra tests and the `# fmt: off` grid. 'ruff format failure' is resolved by excluding docs/ from ruff. It is not necessary to include.  |
+| Outcome | Slice 1 complete: status flow rules covered by passing tests. |
