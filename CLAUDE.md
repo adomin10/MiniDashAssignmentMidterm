@@ -43,7 +43,7 @@ How the baseline works (read the code before relying on this):
 
 ## Stack
 
-- **Decided (2026-10-30):** Python 3.11 + FastAPI + SQLite (stdlib `sqlite3`) + pytest, served by uvicorn. Linter: Ruff, default rules; `pyproject.toml` sets only `target-version = "py311"` and `line-length = 100` (plus pytest's `testpaths`/`pythonpath`).
+- **Decided (2026-10-30):** Python 3.11 + FastAPI + SQLite (stdlib `sqlite3`) + pytest, served by uvicorn. Linter: Ruff, default rules; `pyproject.toml` sets only `target-version = "py311"`, `line-length = 100`, and `extend-exclude = ["docs"]` (plus pytest's `testpaths`/`pythonpath`). `docs/` is excluded (my decision, 2026-10-30) because ruff would otherwise reformat the hand-aligned Python snippets in `design.md`; docs aren't code.
 - **Approved dependencies** (pinned in `requirements.txt`, each checked on pypi.org): `fastapi`, `uvicorn`, `pytest`, `httpx` (needed by FastAPI's `TestClient`), `ruff`. Anything else needs my yes, after a registry check.
   - `fastapi` pulls in `opentelemetry-api` (official OpenTelemetry/CNCF package); that's expected.
   - **Use `httpx`** (my decision). pytest shows one `StarletteDeprecationWarning` suggesting `httpx2`; that's known and accepted. Don't switch to `httpx2` or silence the warning without asking.
