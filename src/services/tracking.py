@@ -3,9 +3,12 @@
 import sqlite3
 from datetime import datetime
 
+from src.clock import Clock
+from src.errors import ConflictError, NotFoundError
 from src.models import OrderStatus
 from src.repository import tracking as tracking_repo
 from src.tracking.eta import compute_eta, distance_km
+from src.tracking.status_flow import parse_status, validate_transition
 
 
 def start_tracking(
@@ -25,3 +28,28 @@ def start_tracking(
     eta = compute_eta(OrderStatus.PLACED, placed_at, restaurant["avg_prep_minutes"], distance)
     tracking_repo.insert_tracking(conn, order_id, delivery_lat, delivery_lng, eta.isoformat())
     tracking_repo.add_history(conn, order_id, OrderStatus.PLACED.value, placed_at.isoformat())
+
+
+def change_status(conn: sqlite3.Connection, clock: Clock, order_id: int, raw_status: str) -> None:
+    """Move the order to raw_status if the status flow allows it, and record it in the history.
+
+    Checks in this order: UNKNOWN_STATUS (422), ORDER_NOT_FOUND (404), then CANCEL_NOT_ALLOWED /
+    INVALID_TRANSITION (409). A rejected change writes nothing.
+    """
+    target = parse_status(raw_status)
+    order = tracking_repo.get_order_for_tracking(conn, order_id)
+    if order is None:
+        raise NotFoundError("ORDER_NOT_FOUND", f"Order {order_id} does not exist.")
+    current = OrderStatus(order["status"])
+    validate_transition(order_id, current, target)
+
+    changed_at = clock()
+    with conn:  # status + history commit together or not at all (TRK-08)
+        # Only updates if the status is still the one read above; else someone moved it first.
+        if not tracking_repo.update_status_if(conn, order_id, current.value, target.value):
+            raise ConflictError(
+                "INVALID_TRANSITION",
+                f"Cannot move order {order_id} from {current} to {target}: "
+                "its status was changed by another update first.",
+            )
+        tracking_repo.add_history(conn, order_id, target.value, changed_at.isoformat())

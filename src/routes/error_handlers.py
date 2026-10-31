@@ -5,7 +5,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from src.errors import InvalidRequestError, NotFoundError
+from src.errors import ConflictError, InvalidRequestError, NotFoundError
 
 
 def _error_response(status_code: int, code: str, message: str, details=None) -> JSONResponse:
@@ -23,6 +23,10 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(InvalidRequestError)
     async def handle_invalid_request(request: Request, exc: InvalidRequestError) -> JSONResponse:
         return _error_response(422, exc.code, exc.message)
+
+    @app.exception_handler(ConflictError)
+    async def handle_conflict(request: Request, exc: ConflictError) -> JSONResponse:
+        return _error_response(409, exc.code, exc.message)
 
     @app.exception_handler(RequestValidationError)
     async def handle_validation_error(

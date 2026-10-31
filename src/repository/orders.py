@@ -45,9 +45,3 @@ def get_order_items(conn: sqlite3.Connection, order_id: int) -> list[dict]:
         (order_id,),
     ).fetchall()
     return [dict(row) for row in rows]
-
-
-def update_status(conn: sqlite3.Connection, order_id: int, status: str) -> bool:
-    """Set the order's status. Returns False if the order does not exist."""
-    cursor = conn.execute("UPDATE orders SET status = ? WHERE id = ?", (status, order_id))
-    return cursor.rowcount == 1

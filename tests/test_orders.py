@@ -133,7 +133,7 @@ def test_update_to_unknown_status_is_422_and_changes_nothing(client):
     response = client.patch("/orders/1/status", json={"status": "TELEPORTED"})
 
     assert response.status_code == 422
-    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert response.json()["error"]["code"] == "UNKNOWN_STATUS"
     assert client.get("/orders/1").json()["status"] == "PLACED"
 
 

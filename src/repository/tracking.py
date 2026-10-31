@@ -30,6 +30,19 @@ def insert_tracking(
     )
 
 
+def get_order_for_tracking(conn: sqlite3.Connection, order_id: int) -> dict | None:
+    row = conn.execute("SELECT status FROM orders WHERE id = ?", (order_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def update_status_if(conn: sqlite3.Connection, order_id: int, expected: str, new: str) -> bool:
+    """Set the status only if it is still `expected`. False if someone else changed it first."""
+    cursor = conn.execute(
+        "UPDATE orders SET status = ? WHERE id = ? AND status = ?", (new, order_id, expected)
+    )
+    return cursor.rowcount == 1
+
+
 def add_history(conn: sqlite3.Connection, order_id: int, status: str, changed_at: str) -> None:
     conn.execute(
         "INSERT INTO order_status_history (order_id, status, changed_at) VALUES (?, ?, ?)",

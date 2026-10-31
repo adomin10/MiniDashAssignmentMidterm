@@ -43,7 +43,7 @@ Each test gets its own temporary database and a fixed clock, so the tests never 
 | GET | `/restaurants/{id}/menu` | Menu items (id, name, price in cents) for one restaurant | 200 |
 | POST | `/orders` | Place an order; returns the new order with its estimated arrival time | 201 |
 | GET | `/orders/{id}` | One order with its items, totals, status, and estimated arrival time | 200 |
-| PATCH | `/orders/{id}/status` | Set the order status | 200 |
+| PATCH | `/orders/{id}/status` | Move the order to its next status (the status flow below); returns the updated order | 200 |
 
 **Place an order**
 
@@ -69,7 +69,14 @@ PATCH /orders/1/status
 {"status": "PREPARING"}
 ```
 
-Allowed values: `PLACED`, `PREPARING`, `READY`, `PICKED_UP`, `DELIVERED`, `CANCELLED`. The baseline accepts any of them in any order; enforcing a status flow is part of the feature track. For now, a status change does not update the estimated arrival time.
+Status values: `PLACED`, `PREPARING`, `READY`, `PICKED_UP`, `DELIVERED`, `CANCELLED` (exact, uppercase). Only these changes are allowed:
+
+```
+PLACED -> PREPARING -> READY -> PICKED_UP -> DELIVERED
+PLACED -> CANCELLED
+```
+
+`DELIVERED` and `CANCELLED` are final. Anything else (the same status again, skipping a step, going backwards, or leaving a final status) is rejected and changes nothing. Each allowed change is recorded in the order's status history with the time it happened. Checks run in this order: unknown status (422), unknown order (404), then the transition (409). For now, a status change does not update the estimated arrival time.
 
 **Errors** always have this shape:
 
@@ -81,8 +88,11 @@ Allowed values: `PLACED`, `PREPARING`, `READY`, `PICKED_UP`, `DELIVERED`, `CANCE
 |---|---|---|
 | 404 | `RESTAURANT_NOT_FOUND` | The restaurant in the URL doesn't exist |
 | 404 | `ORDER_NOT_FOUND` | The order in the URL doesn't exist |
+| 409 | `INVALID_TRANSITION` | The status change isn't in the status flow, or another update changed the order first |
+| 409 | `CANCEL_NOT_ALLOWED` | `CANCELLED` was requested after the restaurant started (`PREPARING`, `READY`, `PICKED_UP`); the message can be shown to the customer |
 | 422 | `UNKNOWN_RESTAURANT` | The order body names a restaurant that doesn't exist |
 | 422 | `INVALID_MENU_ITEM` | An item isn't on that restaurant's menu |
+| 422 | `UNKNOWN_STATUS` | The status isn't one of the six values |
 | 422 | `INVALID_COORDINATES` | Only one of `delivery_lat` / `delivery_lng` was sent, or one is out of range (including `NaN` / `Infinity`) |
 | 422 | `VALIDATION_ERROR` | The body or a path parameter has the wrong shape or is out of range (`details` lists the problems) |
 

@@ -70,4 +70,6 @@ class Order(BaseModel):
 
 
 class StatusUpdate(BaseModel):
-    status: OrderStatus
+    # A plain str, not OrderStatus: the service rejects unknown values with our own
+    # UNKNOWN_STATUS code (TRK-05) instead of FastAPI's generic VALIDATION_ERROR.
+    status: str

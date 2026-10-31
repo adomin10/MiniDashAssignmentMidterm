@@ -1,4 +1,4 @@
-"""Order rules: placing an order, reading it back, and changing its status."""
+"""Order rules: placing an order and reading it back. Status changes are in services/tracking.py."""
 
 import sqlite3
 
@@ -79,11 +79,3 @@ def get_order(conn: sqlite3.Connection, order_id: int) -> dict:
         for item in orders_repo.get_order_items(conn, order_id)
     ]
     return order
-
-
-def update_status(conn: sqlite3.Connection, order_id: int, status: OrderStatus) -> dict:
-    with conn:
-        updated = orders_repo.update_status(conn, order_id, status.value)
-    if not updated:
-        raise NotFoundError("ORDER_NOT_FOUND", f"Order {order_id} does not exist.")
-    return get_order(conn, order_id)
