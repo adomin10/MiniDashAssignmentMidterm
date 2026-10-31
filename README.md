@@ -52,13 +52,15 @@ POST /orders
 {
   "restaurant_id": 1,
   "items": [{"menu_item_id": 1, "quantity": 2}, {"menu_item_id": 3, "quantity": 1}],
-  "address": "16 W 61st St, New York, NY"
+  "address": "16 W 61st St, New York, NY",
+  "delivery_lat": 40.7713,
+  "delivery_lng": -73.9832
 }
 ```
 
-Rules: 1–50 items, quantity 1–100 per item, address 1–200 characters after trimming, and every item must be on that restaurant's menu. The order starts as `PLACED`, and each line keeps the price at order time.
+Rules: 1–50 items, quantity 1–100 per item, address 1–200 characters after trimming, and every item must be on that restaurant's menu. `delivery_lat` and `delivery_lng` are optional: send both or neither, with latitude from -90 to 90 and longitude from -180 to 180 (limits included). The order starts as `PLACED`, and each line keeps the price at order time.
 
-Order responses (from `POST /orders` and `GET /orders/{id}`) include `estimated_arrival_at` (ISO 8601, UTC, e.g. `"2026-10-30T12:29:00Z"`): the time the order was placed, plus the restaurant's average prep time, plus travel time. Travel is 3 minutes per km, rounded up to a whole minute. Orders don't carry delivery coordinates yet, so every order uses the default distance of 3.0 km (9 minutes).
+Order responses (from `POST /orders` and `GET /orders/{id}`) include `estimated_arrival_at` (ISO 8601, UTC, e.g. `"2026-10-30T12:29:00Z"`): the time the order was placed, plus the restaurant's average prep time, plus travel time. Travel is 3 minutes per km, rounded up to a whole minute. The distance is the straight-line (haversine) distance from the restaurant to the delivery coordinates, rounded to 0.01 km; an order without coordinates uses 3.0 km (9 minutes).
 
 **Update status**
 
@@ -81,6 +83,7 @@ Allowed values: `PLACED`, `PREPARING`, `READY`, `PICKED_UP`, `DELIVERED`, `CANCE
 | 404 | `ORDER_NOT_FOUND` | The order in the URL doesn't exist |
 | 422 | `UNKNOWN_RESTAURANT` | The order body names a restaurant that doesn't exist |
 | 422 | `INVALID_MENU_ITEM` | An item isn't on that restaurant's menu |
+| 422 | `INVALID_COORDINATES` | Only one of `delivery_lat` / `delivery_lng` was sent, or one is out of range (including `NaN` / `Infinity`) |
 | 422 | `VALIDATION_ERROR` | The body or a path parameter has the wrong shape or is out of range (`details` lists the problems) |
 
 ## Project layout

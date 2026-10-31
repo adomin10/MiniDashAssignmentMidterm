@@ -10,7 +10,23 @@ from src.repository import restaurants as restaurants_repo
 from src.services import tracking as tracking_service
 
 
+def check_coordinates(lat: float | None, lng: float | None) -> None:
+    """Both or neither, and in range (TRK-20)."""
+    if (lat is None) != (lng is None):
+        raise InvalidRequestError(
+            "INVALID_COORDINATES", "Send both delivery_lat and delivery_lng, or neither."
+        )
+    # "Not inside the range" rather than "below or above it", so NaN (false in every
+    # comparison) is rejected too.
+    if lat is not None and not (-90 <= lat <= 90 and -180 <= lng <= 180):
+        raise InvalidRequestError(
+            "INVALID_COORDINATES",
+            "delivery_lat must be between -90 and 90, and delivery_lng between -180 and 180.",
+        )
+
+
 def place_order(conn: sqlite3.Connection, clock: Clock, request: OrderCreate) -> dict:
+    check_coordinates(request.delivery_lat, request.delivery_lng)
     if restaurants_repo.get_restaurant(conn, request.restaurant_id) is None:
         raise InvalidRequestError(
             "UNKNOWN_RESTAURANT", f"Restaurant {request.restaurant_id} does not exist."
@@ -44,7 +60,12 @@ def place_order(conn: sqlite3.Connection, clock: Clock, request: OrderCreate) ->
             lines,
         )
         tracking_service.start_tracking(
-            conn, order_id, request.restaurant_id, placed_at, None, None
+            conn,
+            order_id,
+            request.restaurant_id,
+            placed_at,
+            request.delivery_lat,
+            request.delivery_lng,
         )
     return get_order(conn, order_id)
 

@@ -45,6 +45,9 @@ class OrderCreate(BaseModel):
     restaurant_id: Id
     items: list[OrderItemIn] = Field(min_length=1, max_length=50)
     address: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    # Optional; both or neither, checked in the service (TRK-20). Without them, 3.0 km (TRK-16).
+    delivery_lat: float | None = None
+    delivery_lng: float | None = None
 
 
 class OrderItemOut(BaseModel):

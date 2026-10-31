@@ -181,3 +181,18 @@ One entry per significant AI interaction, using the Appendix B template from the
 | What I verified | Checked the example ETA by hand: 12:00 + 20 min prep + 9 min travel at the 3.0 km default = 12:29, which matches. Verified mutation check to prove tests actually catch mistakes. Success.|
 | What I changed and why | None. Accepted that PATCH stays unchanged until Slices 6–7 and that the coordinates are always None until Slice 5, both as planned in design.md and tasks.md. |
 | Outcome | Slice 4 complete. Tests passed successfully. On track to begin Slice 5.|
+
+---
+
+### Entry 13
+
+| Field | Entry |
+|---|---|
+| Entry # / date | 13 / Oct 30, 2026, ~8:20 pm |
+| Tool, model, mode | Claude Code (VS Code extension), Claude Opus 5.5 (`claude-opus-5-5`), agent mode with auto permissions |
+| Slice | Slice 5: Delivery coordinates on POST /orders |
+| Prompt (verbatim or summarized) | Verbatim: "Begin development of Slice 5: Delivery coordinates on POST /orders. Output step instructions for manual verification as necessary." |
+| What the AI produced | Optional `delivery_lat` / `delivery_lng` on `OrderCreate`; `check_coordinates` in `src/services/orders.py` (both or neither; inclusive -90..90 / -180..180, written as "not inside the range" so NaN is rejected), called first in `place_order`; the coordinates passed to `start_tracking`; README request example, ETA text and error table. New `tests/test_order_coordinates.py` (15 tests: half pairs, inclusive limits, just-outside values plus NaN and Infinity sent as raw JSON, ETA at the restaurant itself and 0.01° due north, with distances worked out by hand). Three mutation checks were all caught. One of them, writing the range check as "below or above", let NaN through and was caught only by the NaN test. Slice 4 was still uncommitted, so it saved a snapshot of the Slice 4 files first so the two slices can still be committed separately. |
+| What I verified | Full suite: 118 passed. The 15 Slice 5 tests passed, and ruff check and format were clean. Read check_coordinates (the both-or-neither rule, and the “not inside the range” form that rejects NaN). Re-did the 0.01° north ETA by hand: 1.11 km → 4 min → 12:24, which matches the test. Rewrote the range check as “below or above” myself: the NaN test failed (1 failed, 14 passed), and 118 passed again after reverting. Live run: at the restaurant 20 min, no coordinates 29 min, half pair and out-of-range latitude both 422 INVALID_COORDINATES. The DB held only the 2 valid orders, with the right coordinates. |
+| What I changed and why | None. Accepted checking coordinates before the restaurant, since the requirements don’t set an order. Kept the check in the service so the error code is INVALID_COORDINATES, not Pydantic’s VALIDATION_ERROR. |
+| Outcome | Slice 5 complete and checked by hand. POST /orders accepts optional delivery coordinates that are validated, stored, and used for the ETA, and requests without coordinates behave as before. Ready to commit after Slice 4. |
