@@ -60,6 +60,7 @@ docs/                 SUBMITTED, all of it: the professor sees every file used t
   requirements_frontend.md, design_frontend.md   mine: stretch goal (front-end page), TRK-25..48, US-12..16, ADR-002; Markdown + marked review notes by AI (entry 20)
   SpecTemplate_TrackC.md            /spec filled template for the tasks.md plan
   MiniDash Assignment Midterm.pdf   the assignment (primary baseline document). Never modify it.
+  CSCI-665_Midterm_Reflection_AnthonyDominguez.pdf   mine: the reflection (deliverable 4)
   ProjectSetupSpecs.txt             my setup specs
   AssignmentRequirements_TrackC.md  Track C text copied from the PDF (my working file)
   UserStories_Candidates.md         AI-drafted candidate user stories (raw material, not the spec)
@@ -177,7 +178,7 @@ My optional mode for understanding the code as it's built, which directly prepar
 
 **When I ask for a task to be logged** (decided 2026-10-30), Claude appends the entry to `AI_LOG.md` itself as soon as the task is done, instead of only drafting it in the report. My three fields stay `TODO(me)` unless I supply the text, which is then used word for word. The entry goes in that slice's commit.
 
-## Current status (as of 2026-10-30)
+## Current status (as of 2026-10-31)
 
 **Done**
 - Project setup: this `CLAUDE.md`, `.claude/` (skills `spec`, `walkthrough`, `quiz`, `ailog`; output style `learn`; `settings.local.json`), `docs/learning/profile.md` + `log.md`. Ported and adapted from `ExternalReferences/.claude` (setup reference only).
@@ -223,12 +224,15 @@ My optional mode for understanding the code as it's built, which directly prepar
 
 **Decided (2026-10-30), git:** `.claude/` is committed, for transparency. The baseline goes in as its own first commit, then each slice as its own commit (Slice 1, Slice 2, …). Repo-local identity (set after `git init`, not `--global`): `user.name = Anthony Dominguez`, `user.email = adomin10@nyit.edu` (verified primary email on GitHub account `adomin10`; pushes use that login).
 
+**Reflection and GitHub (2026-10-31):** my reflection PDF (deliverable 4) added to `docs/`. Private GitHub repo `adomin10/MiniDashAssignmentMidterm` created (`gh repo create`, AI-run at my request) and added as remote `origin`; nothing pushed yet. I grant my instructor access by hand.
+
 **Decisions pending (mine; don't pick for me)**
 - Review the AI-chosen baseline limits (see Baseline) and keep or change them.
 
 **Next**
 1. Review the baseline and fill in my `AI_LOG.md` fields for entries 1–5.
-2. My browser record for Slices 10-11 in `docs/verification.md` (V-01 to V-20). `run.bat` (committed 2026-10-31): verified by me, including restart persistence and `fresh` (AI_LOG entry 23). Nothing pushed yet: pushing needs my approval, and the repo has no remote.
+2. My browser record for Slices 10-11 in `docs/verification.md` (V-01 to V-20). `run.bat` (committed 2026-10-31): verified by me, including restart persistence and `fresh` (AI_LOG entry 23).
+3. Push `main` to `origin` (needs my explicit approval), then grant my instructor access to the private repo by hand.
 
 ## Requirements (every change must)
 
@@ -247,7 +251,7 @@ My optional mode for understanding the code as it's built, which directly prepar
 
 - **ExternalReferences/** is a different project kept only as a setup reference. Never use it for this project's design, code, docs, or decisions, never modify it, and don't cite it in deliverables. `ExternalReferences/.claude` is not used by this project.
 - **Git:**
-  - Repo initialized 2026-10-30 on branch `main`; first five commits: baseline, spec package, Slice 1, ruff `docs/` exclusion, Slice 2. No remote yet: don't create one without my approval.
+  - Repo initialized 2026-10-30 on branch `main`; first five commits: baseline, spec package, Slice 1, ruff `docs/` exclusion, Slice 2. Remote `origin` = `https://github.com/adomin10/MiniDashAssignmentMidterm` (private, created 2026-10-31). Keep it private; don't change its visibility or add collaborators.
   - One commit per slice, message says what changed **and how AI was used** (e.g. "Reject CANCELLED after PREPARING (AI-assisted; rewrote the transition table by hand)"). Don't commit unless I ask.
   - Don't push without explicit approval. Never force-push or rewrite history without asking.
 - **Ask before you:**
