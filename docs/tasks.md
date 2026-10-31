@@ -60,11 +60,11 @@
 | TRK-29 | 10 | `test_page.py` (page ↔ API fields); manual V-02 |
 | TRK-30 | 10 | manual V-04 |
 | TRK-31 | 10 | manual V-03 |
-| TRK-32 | 10 | manual V-04, V-06 |
+| TRK-32 | 10, 11 | `test_page.py` (`test_trk32_page_never_sends_coordinates`, Slice 11); manual V-04 |
 | TRK-33 | 10 | manual V-10 |
-| TRK-34 | 10 | `test_page.py` (page ↔ API fields); manual V-04 |
+| TRK-34 | 10, 11 | `test_page.py` (page ↔ API fields); manual V-04, V-16 |
 | TRK-35 | 10 | `test_page.py` (page ↔ API fields); manual V-04 |
-| TRK-36 | 10 | manual V-04, V-05 |
+| TRK-36 | 10, 11 | manual V-04, V-05 |
 | TRK-37 | 10 | manual V-08 |
 | TRK-38 | 10 | manual V-04, V-05 |
 | TRK-39 | 10 | manual V-05, V-08 |
@@ -72,13 +72,18 @@
 | TRK-41 | 10 | manual V-05, V-08 |
 | TRK-42 | 10 | manual V-09 |
 | TRK-43 | 10 | manual V-13 |
-| TRK-44 | 10 | manual V-11 |
-| TRK-45 | 10 | manual V-06, V-07 |
+| TRK-44 | 10, 11 | manual V-11, V-18 |
+| TRK-45 | 10, 11 | manual V-06, V-07 |
 | TRK-46 | 10 | manual V-14 |
 | TRK-47 | 10 | `test_page.py`; manual V-12 |
 | TRK-48 | 10 | manual V-15 |
+| TRK-49 | 11 | `test_page.py` (page ↔ API fields); manual V-04, V-16 |
+| TRK-50 | 11 | manual V-16, V-17 |
+| TRK-51 | 11 | `test_page.py` (page ↔ API calls); manual V-18 |
+| TRK-52 | 11 | manual V-19 |
+| TRK-53 | 11 | manual V-20 |
 
-> **Note:** TRK-25 to TRK-48 are the front-end page ([requirements_frontend.md](requirements_frontend.md)). Checks named V-xx are the manual steps in [verification.md](verification.md), Slice 10; pytest cannot run the page's JavaScript.
+> **Note:** TRK-25 to TRK-53 are the front-end page ([requirements_frontend.md](requirements_frontend.md)). Checks named V-xx are the manual steps in [verification.md](verification.md), Slice 10; pytest cannot run the page's JavaScript.
 
 ## Slices
 
@@ -262,11 +267,26 @@
   - `test_trk27_page_has_no_absolute_urls`: no `http://`, `https://`, `src="//`, `href="//` or `url(//` in the page.
   - `test_trk47_page_never_writes_html`: no `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write` or `eval(`.
   - **Page ↔ API contract** (added because the page is a separate client of the core API):
-    - `test_trk26_trk27_page_calls_only_existing_api_endpoints`: the `api(...)` calls in the page's script are exactly the four allowed calls (never `PATCH`), and each is a real route with that method.
-    - `test_trk28_trk29_trk34_trk35_api_returns_every_field_the_page_reads`: every field the page reads is in the real API responses, and the page's script reads each one.
+    - `test_trk26_trk27_trk51_page_calls_only_existing_api_endpoints`: the `api(...)` calls in the page's script are exactly the four allowed calls (never `PATCH`), and each is a real route with that method.
+    - `test_trk28_trk29_trk34_trk35_trk49_api_returns_every_field_the_page_reads`: every field the page reads is in the real API responses, and the page's script reads each one.
 - **Manual checks:** V-01 to V-15 (design_frontend.md, Testing Approach; steps in verification.md, Slice 10), recorded with the date, browser and version, and pass / fail.
 - **Mutation checks:** point `GET /` at a missing file (`test_trk25` fails); add an `innerHTML` line (`test_trk47` fails); remove `include_in_schema=False` (`test_trk26` fails); make the page post to `/order` or read a renamed field (a contract test fails); manual: make polling always schedule the next request and re-run V-05 (requests continue after `DELIVERED`).
 - **Done when:** the full suite and ruff pass, every V-xx check passes in one named browser, and the README states plainly that the page's JavaScript is checked by hand, not by pytest.
+
+### Slice 11: Front-end page changes (2026-10-31)
+
+- **Goal:** My changes after using the page: no delivery coordinate boxes; a Section 3 **Order Information** panel (restaurant, order number, recorded address, item lines, subtotal, total rounded to the nearest 5 cents, no tax); tracking moved to Section 4 with unreached steps left blank; a small order-number lookup box in the header. Spec: the Slice 11 amendments in [requirements_frontend.md](requirements_frontend.md) and [design_frontend.md](design_frontend.md).
+- **Decided (2026-10-31):** rounding to the **nearest** 5 cents (remainder 1-2 down, 3-4 up); the page shows **both** the server's exact subtotal and the rounded total, display only, server unchanged; Sections 3 and 4 are **stacked panels**; Slice 10 committed as built first, these changes as their own slice.
+- **Criteria:** TRK-32 (rewritten), TRK-34, TRK-36, TRK-44, TRK-45 (amended); TRK-49 to TRK-53 (new).
+- **Files:** MODIFIED `src/static/index.html` (header lookup, Order Information, no coordinates, blank unreached steps), `tests/test_page.py`, `README.md`, `docs/verification.md` (Slice 11 section, counts), and the two front-end spec documents. No server code changes.
+- **Tests** (`tests/test_page.py`, now 7):
+  - NEW `test_trk32_page_never_sends_coordinates`: no `delivery_lat`, `delivery_lng`, `lat-input` or `lng-input` in the page.
+  - `test_trk25_root_serves_html_page`: the new element ids.
+  - `test_trk26_trk27_trk51_page_calls_only_existing_api_endpoints` (renamed): five calls now, adding `GET /orders/{id}` for the lookup.
+  - `test_trk28_trk29_trk34_trk35_trk49_api_returns_every_field_the_page_reads` (renamed): adds the looked-up order and the order-item fields Order Information reads.
+- **Manual checks:** V-04, V-06, V-07, V-12, V-15 revised; V-16 to V-20 new (bill, rounding, lookup).
+- **Mutation checks:** add `delivery_lat: 0,` to the order body (`test_trk32` fails); lookup path `/order/` (calls contract fails); read `item.line_total` (fields contract fails); remove `id="lookup-message"` (`test_trk25` fails); manual: `Math.floor` in `roundToNearest5()` (V-16 shows `$72.80`).
+- **Done when:** the full suite and ruff pass, and V-01 to V-20 pass in one named browser.
 
 ## After Slice 9
 

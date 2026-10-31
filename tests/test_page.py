@@ -17,11 +17,17 @@ ELEMENT_IDS = [
     "restaurant-list",
     "menu-list",
     "address-input",
-    "lat-input",
-    "lng-input",
     "place-order-button",
     "form-message",
-    "order-summary",
+    "order-restaurant",
+    "order-number",
+    "order-address",
+    "order-items",
+    "order-subtotal",
+    "order-total",
+    "lookup-input",
+    "lookup-button",
+    "lookup-message",
     "tracking-order",
     "tracking-status",
     "tracking-eta",
@@ -54,6 +60,11 @@ def test_trk26_api_schema_unchanged(client):
     }
 
 
+def test_trk32_page_never_sends_coordinates():
+    for forbidden in ("delivery_lat", "delivery_lng", "lat-input", "lng-input"):
+        assert forbidden not in PAGE, forbidden
+
+
 def test_trk27_page_has_no_absolute_urls():
     for forbidden in ("http://", "https://", 'src="//', 'href="//', "url(//"):
         assert forbidden not in PAGE, forbidden
@@ -64,8 +75,8 @@ def test_trk47_page_never_writes_html():
         assert forbidden not in PAGE, forbidden
 
 
-def test_trk26_trk27_page_calls_only_existing_api_endpoints(client):
-    """Every api("METHOD", path) call in the page's script is one of the four calls in
+def test_trk26_trk27_trk51_page_calls_only_existing_api_endpoints(client):
+    """Every api("METHOD", path) call in the page's script is one of the five calls in
     design_frontend.md (so never PATCH), and each is a real route with that method."""
     calls = {
         (method, re.sub(r"\$\{[^}]+\}", "{id}", path))
@@ -76,6 +87,7 @@ def test_trk26_trk27_page_calls_only_existing_api_endpoints(client):
         ("GET", "/restaurants"),
         ("GET", "/restaurants/{id}/menu"),
         ("POST", "/orders"),
+        ("GET", "/orders/{id}"),
         ("GET", "/orders/{id}/tracking"),
     }
     routes = {
@@ -86,10 +98,11 @@ def test_trk26_trk27_page_calls_only_existing_api_endpoints(client):
         assert method.lower() in routes[path], (method, path)
 
 
-def test_trk28_trk29_trk34_trk35_api_returns_every_field_the_page_reads(client):
+def test_trk28_trk29_trk34_trk35_trk49_api_returns_every_field_the_page_reads(client):
     """The fields the page reads (design_frontend.md) are in the real responses, and the
     page's script reads each one, so renaming one on either side fails here."""
     order = client.post("/orders", json=ORDER).json()
+    looked_up = client.get(f"/orders/{order['id']}").json()
     tracking = client.get(f"/orders/{order['id']}/tracking").json()
     error = client.post("/orders", json={**ORDER, "delivery_lat": 1}).json()
     reads = {
@@ -98,7 +111,12 @@ def test_trk28_trk29_trk34_trk35_api_returns_every_field_the_page_reads(client):
             {"id", "name", "cuisine", "opens_at", "closes_at", "avg_prep_minutes"},
         ),
         "menu item": (client.get("/restaurants/1/menu").json()[0], {"id", "name", "price_cents"}),
-        "order": (order, {"id", "total_cents", "address"}),
+        "placed order": (order, {"id", "restaurant_id", "address", "items", "total_cents"}),
+        "looked-up order": (looked_up, {"id", "restaurant_id", "address", "items", "total_cents"}),
+        "order item": (
+            looked_up["items"][0],
+            {"name", "quantity", "unit_price_cents", "line_total_cents"},
+        ),
         "tracking": (
             tracking,
             {"order_id", "status", "estimated_arrival_at", "history", "poll_after_seconds"},

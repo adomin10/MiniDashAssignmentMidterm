@@ -143,7 +143,7 @@ A single page (`src/static/index.html`, plain HTML and JavaScript, nothing to in
 
 1. Start the app: `.venv\Scripts\python -m uvicorn src.main:app`
 2. Open http://127.0.0.1:8000/ in a browser.
-3. Pick a restaurant, set quantities, enter an address (coordinates are optional), and press **Place order**. The tracking panel starts right away and refreshes every 5 seconds on its own.
+3. Pick a restaurant, set quantities, enter an address, and press **Place order**. **Order Information** (Section 3) shows the restaurant, the order number, the address, each item, the subtotal, and the total rounded to the nearest 5 cents (no tax). **Tracking** (Section 4) starts right away and refreshes every 5 seconds on its own.
 4. Move the order along from a second terminal, with the number shown as "Order #N":
 
    ```powershell
@@ -151,8 +151,9 @@ A single page (`src/static/index.html`, plain HTML and JavaScript, nothing to in
    ```
 
    Each new status shows up on the page within about 5 seconds; at `DELIVERED` the page shows **Delivered** and stops polling.
+5. To see an earlier order, type its number into the **Order #** box at the top right and press **Show** or Enter.
 
-The page only calls the existing API (`GET /restaurants`, `GET /restaurants/{id}/menu`, `POST /orders`, `GET /orders/{id}/tracking`); it never changes an order's status.
+The page only calls the existing API (`GET /restaurants`, `GET /restaurants/{id}/menu`, `POST /orders`, `GET /orders/{id}`, `GET /orders/{id}/tracking`); it never changes an order's status. It sends no delivery coordinates, so orders from the page use the default 3.0 km. The rounded total is display only; the stored order keeps its exact total.
 
 **Testing limit, stated plainly:** pytest does not run the page's JavaScript, and Ruff does not check HTML or JavaScript. `tests/test_page.py` checks that the page is served, that the API's paths are unchanged, two source rules (no outside resources, no HTML written from data), and the contract between the page's script and the API (the endpoints it calls exist; the fields it reads are in the responses). The page's behavior in the browser is checked by hand, with the steps in `docs/verification.md` (Slice 10).
 

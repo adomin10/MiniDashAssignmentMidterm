@@ -64,7 +64,8 @@ git switch main                   # come back to the latest version
 | `ef11430` | Slice 9: driver simulator script | 171 |
 | `82c08b2` | Final checks: clean-checkout regression, traceability, design.md diagrams | 171 |
 | `1d2a280` | Front-end page spec: `requirements_frontend.md`, `design_frontend.md` | 171 |
-| (Slice 10 commit) | Slice 10: front-end page | 177 |
+| `aa49789` | Slice 10: front-end page | 177 |
+| (Slice 11 commit) | Slice 11: front-end page changes (Order Information, lookup, no coordinates) | 178 |
 
 > **Note:** `ruff format --check` reports `docs/design.md` at commits `2520408` and `9d78fd6`. That is real history: commit `a4e6e41` excludes `docs/` from ruff.
 
@@ -528,6 +529,8 @@ Then stop the server (Ctrl + C) and run the simulator once more: `.venv\Scripts\
 
 ## Slice 10: Front-end page (stretch goal)
 
+> **Note:** Slice 11 changed the page. On the current version, use Slice 11's versions of V-04, V-06, V-07, V-12 and V-15 (the coordinate boxes and the order summary below are gone), and its test count (7). Everything else in this section still applies.
+
 - **Delivers:** one customer-facing page at `GET /` (`src/static/index.html`) that runs the whole feature in a browser through the existing API: pick a restaurant, build and place an order, and watch it move with a live ETA. The page only calls `GET /restaurants`, `GET /restaurants/{id}/menu`, `POST /orders` and `GET /orders/{id}/tracking`, and never changes an order's status. `GET /` is kept out of `/docs`.
 - **Criteria:** TRK-25 to TRK-48 ([requirements_frontend.md](requirements_frontend.md)). TRK-25, TRK-26, TRK-27 and TRK-47 have automated tests; the page's behavior is checked by hand (V-01 to V-15 below), because pytest cannot run the page's JavaScript.
 - **Code:** `src/static/index.html`, `src/routes/pages.py`, `src/app.py` (router registered). Design: [design_frontend.md](design_frontend.md) (ADR-002).
@@ -538,7 +541,7 @@ Then stop the server (Ctrl + C) and run the simulator once more: `.venv\Scripts\
 .venv\Scripts\python -m pytest tests/test_page.py -v
 ```
 
-Expected: `6 passed`. Two of them test the contract between the page and the core API: `test_trk26_trk27_page_calls_only_existing_api_endpoints` (the calls in the page's script are exactly the four above, and each is a real route) and `test_trk28_trk29_trk34_trk35_api_returns_every_field_the_page_reads` (every field the page reads is in the real responses).
+Expected: `7 passed` on the current version (6 at Slice 10's own commit, `aa49789`; Slice 11 added one). Two of them test the contract between the page and the core API: `test_trk26_trk27_trk51_page_calls_only_existing_api_endpoints` (the calls in the page's script are exactly the four above, and each is a real route) and `test_trk28_trk29_trk34_trk35_trk49_api_returns_every_field_the_page_reads` (every field the page reads is in the real responses).
 
 **Check by hand**
 
@@ -599,11 +602,68 @@ Browser and version: ____________________  Date: ____________  Checked by: _____
 
 ---
 
+## Slice 11: Front-end page changes
+
+- **Delivers:** the page changes of 2026-10-31. No delivery coordinate boxes (every order from the page uses the 3.0 km default). Section 3, **Order Information**: restaurant, order number, recorded address, one line per item, the server's exact subtotal, and the total rounded to the nearest 5 cents (remainder 1-2 cents down, 3-4 up), no tax. Section 4, **Tracking Order #N**: unreached steps left blank. A small **Order #** lookup box in the header. The server is unchanged.
+- **Criteria:** TRK-32 (rewritten), TRK-34, TRK-36, TRK-44, TRK-45 (amended), TRK-49 to TRK-53 (new). See the Slice 11 amendments in [requirements_frontend.md](requirements_frontend.md).
+- **Code:** `src/static/index.html` (`showOrder`, `roundToNearest5`, `lookupOrder`, `renderTracking`, the header and the right-hand column).
+
+**Automated check**
+
+```powershell
+.venv\Scripts\python -m pytest tests/test_page.py -v
+```
+
+Expected: `7 passed`, including `test_trk32_page_never_sends_coordinates` and the two page ↔ API contract tests, which now expect five calls (`GET /orders/{id}` added for the lookup) and the order-item fields that Order Information reads.
+
+**Check by hand**
+
+- Order Information's example (TRK-49): 3 × `$12.95` = `$38.85`, 2 × `$13.50` = `$27.00`, 1 × `$6.99` = `$6.99`; subtotal `$72.84`. Rounded to the nearest 5 cents: `7284 / 5 = 1456.8` -> `1457 × 5 = 7285` -> **`$72.85`**.
+- Rounding down (TRK-50): 3 × `$6.99` = `$20.97`; `2097 / 5 = 419.4` -> `419 × 5 = 2095` -> **`$20.95`**.
+- In `src/static/index.html`, `roundToNearest5()` is `Math.round(cents / 5) * 5`, and the subtotal and line totals come straight from the server's `total_cents` and `line_total_cents`.
+
+**Mutation**
+
+- In `src/static/index.html`, change `address: document.getElementById("address-input").value,` to `address: document.getElementById("address-input").value, delivery_lat: 0,` (the page would send a coordinate again).
+- Run `.venv\Scripts\python -m pytest tests/test_page.py`. Expected: `1 failed`.
+
+### Browser checks (V-16 to V-20, and the revised ones)
+
+Same setup as Slice 10 (**Before you start**). Slice 11 replaces these Slice 10 checks; do these versions on the current page:
+
+| Check | Criteria | Steps | Expected |
+|---|---|---|---|
+| **V-04** (revised) | TRK-30, TRK-32, TRK-34, TRK-35, TRK-36, TRK-38, TRK-49 | Pick **Nonna's Kitchen**, set Tiramisu to `2`, type an address, press **Place order**. | There are no coordinate boxes. Order Information: Nonna's Kitchen, "#N", the address, "2 × Tiramisu @ $8.50" with `$17.00`, Subtotal `$17.00`, Total `$17.00`. Section 4: `[x] PLACED` with its time; the other four steps show `[ ]` and the name with nothing after it. ETA = placement + 34 min. The `POST /orders` payload has no `delivery_lat` or `delivery_lng`. |
+| **V-06** (revised) | TRK-30, TRK-45 | Set one quantity to `101`, press **Place order**. | A `POST /orders` is sent; "VALIDATION_ERROR: The request body or parameters are invalid." appears in red; Order Information does not change. |
+| **V-07** (revised) | TRK-45 | Set a quantity, leave the address empty, press **Place order**. | "VALIDATION_ERROR: ..." appears; Order Information does not change. |
+| **V-12** (revised) | TRK-47 | Place an order with the address `<b>bold</b><img src=x>`. | Order Information's "Deliver to" shows exactly that text: no bold, no broken image. |
+| **V-15** (revised) | TRK-48 | Look at the page with an error on screen and a lookup prompt showing (Ex: after V-20). | As in Slice 10, and the lookup prompt in the header is white. |
+| **V-16** | TRK-49, TRK-50 | Pick **Casa Verde**; set Carne Asada Tacos `3`, Chicken Burrito `2`, Chips and Guacamole `1`; type an address; press **Place order**. | Order Information: Casa Verde, "#N", the address; "3 × Carne Asada Tacos @ $12.95" `$38.85`, "2 × Chicken Burrito @ $13.50" `$27.00`, "1 × Chips and Guacamole @ $6.99" `$6.99`; Subtotal **`$72.84`**; Total (nearest 5¢) **`$72.85`**; "No tax is applied." |
+| **V-17** | TRK-50 | Order 3 × Chips and Guacamole. Then order 1 × Carne Asada Tacos. | First: Subtotal **`$20.97`**, Total **`$20.95`** (rounded down). Second: both **`$12.95`**. |
+| **V-18** | TRK-51, TRK-44 | Place order A, then order B. Type A's number into the header box and press **Enter** (once more with **Show**). Watch the Network tab for 15 s. | Sections 3 and 4 switch to order A; one `GET /orders/A` per lookup; `tracking` requests go to A only, none to B after the switch. The prompt is empty. |
+| **V-19** | TRK-52 | Press **Show** with the box empty, then with `abc`, `0`, `2.5`. | "Enter an order number." for the empty box; "Order numbers are whole numbers, 1 or more." for the others. No request appears in the Network tab, and nothing else on the page changes. |
+| **V-20** | TRK-53 | With an order shown, look up `999`, then `99999999999999999999`. | "Order 999 was not found." (and the same for the long number); Sections 3 and 4 still show, and keep tracking, the order shown before. |
+
+**Mutation (manual):** in `src/static/index.html`, change `return Math.round(cents / 5) * 5;` to `return Math.floor(cents / 5) * 5;`, reload (F5) and re-run V-16: the total shows **`$72.80`**. Then `git restore src/static/index.html`, reload, and re-run V-16: **`$72.85`** again. Record both runs.
+
+**Record** (same browser as Slice 10):
+
+| Check | Pass / Fail | Notes |
+|---|---|---|
+| V-04, V-06, V-07, V-12, V-15 (revised), V-16 to V-20, one row each | | |
+| Manual mutation (fails, then passes after restore) | | |
+
+> **Pre-check by Claude (2026-10-31), not a substitute for the record above:** the whole browser checklist on the Slice 11 page (V-01 to V-20, with the revised checks) and both manual mutations (polling and rounding) were run automatically in headless Chrome 156.0.8078.79 against a live uvicorn, the same way as for Slice 10: 38 of 38 checks passed. The V-18 lookup used a real Enter key press.
+
+**Passes when:** `tests/test_page.py` passes (7), its mutation is caught, and every row of the record is Pass.
+
+---
+
 ## Part B: Final checks (after Slice 9)
 
 These are the whole-feature checks from **After Slice 9** in [tasks.md](tasks.md). Run them on a fresh clone.
 
-**B1. Regression from a clean checkout.** Do Part A2 in a fresh clone. Expected: the latest count from A3 (177), `All checks passed!`, and `N files already formatted`. Then start the app (A4) and run the simulator on a new order (Slice 9 live check).
+**B1. Regression from a clean checkout.** Do Part A2 in a fresh clone. Expected: the latest count from A3 (178), `All checks passed!`, and `N files already formatted`. Then start the app (A4) and run the simulator on a new order (Slice 9 live check).
 
 **B2. Every criterion has a test.** List the criterion IDs that appear in test names:
 
@@ -611,7 +671,7 @@ These are the whole-feature checks from **After Slice 9** in [tasks.md](tasks.md
 .venv\Scripts\python -m pytest --collect-only -q | Select-String -Pattern "trk\d\d" -AllMatches | ForEach-Object { $_.Matches.Value } | Sort-Object -Unique
 ```
 
-Expected: 31 IDs: `trk01` to `trk29` with no `trk19` (TRK-19 was removed from [requirements.md](requirements.md); TRK-16 covers it), plus `trk34`, `trk35` and `trk47`. The other front-end criteria (TRK-30 to TRK-33, TRK-36 to TRK-46, TRK-48) are checked by hand (Slice 10, V-01 to V-15). Compare them with the **Traceability** table in [tasks.md](tasks.md), which also names the test file for each one.
+Expected: 34 IDs: `trk01` to `trk29` with no `trk19` (TRK-19 was removed from [requirements.md](requirements.md); TRK-16 covers it), plus `trk32`, `trk34`, `trk35`, `trk47`, `trk49` and `trk51`. The other front-end criteria (TRK-30, TRK-31, TRK-33, TRK-36 to TRK-46, TRK-48, TRK-50, TRK-52, TRK-53) are checked by hand (Slices 10 and 11, V-01 to V-20). Compare them with the **Traceability** table in [tasks.md](tasks.md), which also names the test file for each one.
 
 **B3. Only the clock reads the real time** (TRK-18, tasks.md assumption A6):
 
@@ -626,6 +686,6 @@ Expected: exactly one line, `src\clock.py`: `return datetime.now(UTC)`.
 - **Component Diagram:** every arrow is a real import or HTTP call. Ex: `simulate_driver.py` calls `GET .../tracking` on `routes/tracking.py` and `PATCH .../status` on `routes/orders.py`, and imports `next_status` from `tracking/status_flow.py`; `services/orders.py` calls `services/tracking.py` (`start_tracking`), never the other way around.
 - **Status Change - Sequence Diagram:** the calls in `change_status` (`src/services/tracking.py`) happen in the drawn order: `parse_status`, `get_order_for_tracking`, `validate_transition`, `clock()`, `distance_km`, `compute_eta`, then inside `with conn:` `update_status_if` and `add_history`.
 - **Status Flow - State Diagram:** the same arrows as `ALLOWED_TRANSITIONS` in `src/tracking/status_flow.py`.
-- **Front-end diagrams** ([design_frontend.md](design_frontend.md)): the component diagram's arrows from the browser are the four `api(...)` calls in `src/static/index.html` plus `GET /` (`src/routes/pages.py`); the polling state diagram matches `pollOnce()` (number: wait and poll again; `null`: ended; status 0: retry; other error: stopped).
+- **Front-end diagrams** ([design_frontend.md](design_frontend.md)): the component diagram's arrows from the browser are the five `api(...)` calls in `src/static/index.html` plus `GET /` (`src/routes/pages.py`); the polling state diagram matches `pollOnce()` (number: wait and poll again; `null`: ended; status 0: retry; other error: stopped).
 
 **Passes when:** B1 to B3 match exactly, and every B4 comparison holds.

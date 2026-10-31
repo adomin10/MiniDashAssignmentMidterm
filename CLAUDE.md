@@ -182,7 +182,7 @@ My optional mode for understanding the code as it's built, which directly prepar
 - Project setup: this `CLAUDE.md`, `.claude/` (skills `spec`, `walkthrough`, `quiz`, `ailog`; output style `learn`; `settings.local.json`), `docs/learning/profile.md` + `log.md`. Ported and adapted from `ExternalReferences/.claude` (setup reference only).
 - Environment: `.venv` (Python 3.11.0) with the approved dependencies, `requirements.txt` (pinned), `pyproject.toml`, `.gitignore` (prepared for later; review before the first commit).
 - **Baseline** (Appendix C, AI-generated): `src/`, `tests/`, `README.md`. Verified: 18 tests pass, `ruff check` and `ruff format --check` clean, two mutation checks caught (line total `*` → `+`; menu lookup ignoring the restaurant), live uvicorn smoke run of all five endpoints plus a 404.
-- `AI_LOG.md`: entries 1–2 (setup), 3 (baseline), 4 (candidate user stories), 5 (`CLAUDE.md` update for the `docs/` move), 6 (Mermaid guide), 7 (Markdown formatting of requirements/design), 8 (`/spec` + `tasks.md`), 9 (Slice 1), 10 (Slice 2), 11 (Slice 3), 12 (Slice 4), 13 (Slice 5), 14 (Slice 6), 15 (Slice 7), 16 (verification guide), 17 (Slice 8), 18 (Slice 9), 19 (After Slice 9), 20 (front-end spec review), 21 (Slice 10). My `TODO(me)` fields are filled in for 10, 11, 15 and 16; still open in 1–9, 12–14 and 17–21.
+- `AI_LOG.md`: entries 1–2 (setup), 3 (baseline), 4 (candidate user stories), 5 (`CLAUDE.md` update for the `docs/` move), 6 (Mermaid guide), 7 (Markdown formatting of requirements/design), 8 (`/spec` + `tasks.md`), 9 (Slice 1), 10 (Slice 2), 11 (Slice 3), 12 (Slice 4), 13 (Slice 5), 14 (Slice 6), 15 (Slice 7), 16 (verification guide), 17 (Slice 8), 18 (Slice 9), 19 (After Slice 9), 20 (front-end spec review), 21 (Slice 10), 22 (Slice 11). My `TODO(me)` fields are filled in for 10, 11, 15 and 16; still open in 1–9, 12–14 and 17–22.
 - `docs/requirements.md` and `docs/design.md` (mine; Markdown formatting by AI, entry 7). `docs/tasks.md` (9 slices, AI-drafted from them, entry 8).
 - `docs/UserStories_Candidates.md`: 16 AI-drafted candidate user stories (US-1…US-16), out-of-scope candidates, and one EARS example, as input for my spec (`AI_LOG.md` entry 4).
 
@@ -218,6 +218,8 @@ My optional mode for understanding the code as it's built, which directly prepar
 
 **Slice 10 done, committed as built (2026-10-31):** `src/static/index.html`, `src/routes/pages.py` (`GET /`, `FileResponse`, out of `/docs`), `src/app.py`; `tests/test_page.py` (6: the 4 designed tests + 2 page ↔ API contract tests). 177 tests pass, ruff clean; 5 automated mutations caught. V-01..V-15 and the manual polling mutation pre-checked by the AI in headless Chrome 156 via the DevTools protocol (29/29; throwaway harness, nothing installed); my own browser record in `docs/verification.md` is still to do. Docs: `tasks.md` (Slice 10 + TRK-25..48 traceability), `verification.md` (Slice 10, counts, B2), README, planned edits to `requirements.md` and `design.md`; `design_frontend.md` gained the `tracking-order` id, the 2 contract tests, and corrected V-05/V-06/V-07/V-14 wording. Front-end spec committed separately (`1d2a280`). `AI_LOG.md` entry 21.
 
+**Slice 11 done, verified by me and committed (2026-10-31):** my page changes: no coordinate boxes (TRK-32 rewritten); Section 3 Order Information (restaurant, order #, recorded address, item lines, the server's subtotal, total rounded to the nearest 5 cents, no tax; TRK-49, TRK-50); Section 4 tracking with unreached steps blank (TRK-36); header order-number lookup via `GET /orders/{id}` (TRK-51 to TRK-53, reversing an Out of Scope item). Decided 2026-10-31: nearest 5 cents (remainder 1-2 down, 3-4 up); page shows subtotal and rounded total, display only, server unchanged; stacked panels; Slice 10 committed as built (`aa49789`) and the spec separately (`1d2a280`). Spec amendments worded by the AI from my instructions and marked in both documents. `tests/test_page.py` now 7 (178 total); 4 automated mutations caught; AI browser pre-check 38/38 (V-01 to V-20 and both manual mutations); whole guide re-run on a clean clone: all OK. Server code untouched. `AI_LOG.md` entry 22.
+
 **Decided (2026-10-30), git:** `.claude/` is committed, for transparency. The baseline goes in as its own first commit, then each slice as its own commit (Slice 1, Slice 2, …). Repo-local identity (set after `git init`, not `--global`): `user.name = Anthony Dominguez`, `user.email = adomin10@nyit.edu` (verified primary email on GitHub account `adomin10`; pushes use that login).
 
 **Decisions pending (mine; don't pick for me)**
@@ -225,7 +227,7 @@ My optional mode for understanding the code as it's built, which directly prepar
 
 **Next**
 1. Review the baseline and fill in my `AI_LOG.md` fields for entries 1–5.
-2. Slice 11: my page changes of 2026-10-31 (no coordinate boxes; Order Information panel with subtotal and total rounded to the nearest 5 cents; tracking moved to Section 4 without "not reached yet"; order-number lookup box in the header). Then my browser record for Slices 10-11 in `docs/verification.md`.
+2. My browser record for Slices 10-11 in `docs/verification.md` (V-01 to V-20).
 
 ## Requirements (every change must)
 

@@ -10,10 +10,16 @@
   /* Palette (TRK-48): red header with white text, white body with black text,
      orange for borders and trims only, pure red error text. */
   body { margin: 0; font-family: system-ui, sans-serif; background: #FFFFFF; color: #000000; }
-  header { background: #C62828; color: #FFFFFF; padding: 12px 24px; border-bottom: 4px solid #FF9800; }
+  header { background: #C62828; color: #FFFFFF; padding: 12px 24px; border-bottom: 4px solid #FF9800;
+           display: flex; justify-content: space-between; align-items: center; gap: 16px; }
   header h1 { margin: 0; font-size: 1.6rem; }
+  .lookup { text-align: right; font-size: 0.9rem; }
+  .lookup input { width: 6em; background: #FFFFFF; color: #000000; border: 1px solid #FF9800; padding: 2px 4px; }
+  .lookup button { margin: 0 0 0 4px; padding: 2px 10px; font-size: 0.9rem; }
+  #lookup-message { display: block; min-height: 1.2em; margin-top: 4px; }
   main { display: flex; gap: 24px; padding: 24px; align-items: flex-start; }
-  .panel { flex: 1; border: 2px solid #FF9800; border-radius: 8px; padding: 8px 20px 20px; }
+  .column { flex: 1; display: flex; flex-direction: column; gap: 24px; }
+  .panel { border: 2px solid #FF9800; border-radius: 8px; padding: 8px 20px 20px; }
   h2 { font-size: 1.15rem; border-bottom: 1px solid #FF9800; padding-bottom: 4px; }
   ul { list-style: none; margin: 0; padding: 0; }
   li { padding: 6px 0; }
@@ -23,43 +29,71 @@
   #menu-list input { width: 4em; }
   label.field { display: block; margin-top: 12px; }
   #address-input { width: 100%; box-sizing: border-box; }
-  #lat-input, #lng-input { width: 8em; }
   button { margin-top: 16px; padding: 8px 20px; background: #FFFFFF; color: #000000;
            border: 2px solid #FF9800; border-radius: 6px; font-size: 1rem; cursor: pointer; }
   button:disabled { cursor: wait; opacity: 0.6; }
-  #order-summary { margin-top: 16px; }
-  #order-summary:not(:empty) { border-left: 4px solid #FF9800; padding-left: 12px; }
   .error { color: #FF0000; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0 0 12px; }
+  dt { font-weight: bold; }
+  dd { margin: 0; }
+  #order-items li { display: flex; gap: 12px; border-top: 1px solid #FF9800; }
+  #order-items .item { flex: 1; }
+  .bill { display: flex; justify-content: space-between; margin: 6px 0; }
+  .bill.total { font-weight: bold; border-top: 2px solid #FF9800; padding-top: 6px; }
+  .small { font-size: 0.85rem; }
   #tracking-history .time { margin-left: 12px; }
   #poll-state { margin-top: 16px; font-size: 0.9rem; }
 </style>
 </head>
 <body>
-<header><h1>MiniDash</h1></header>
+<header>
+  <h1>MiniDash</h1>
+  <div class="lookup">
+    <label for="lookup-input">Order #</label>
+    <input id="lookup-input" type="text" inputmode="numeric" autocomplete="off">
+    <button id="lookup-button" type="button">Show</button>
+    <span id="lookup-message" role="status"></span>
+  </div>
+</header>
 <main>
-  <section class="panel">
-    <h2>1. Restaurant</h2>
-    <ul id="restaurant-list"></ul>
+  <div class="column">
+    <section class="panel">
+      <h2>1. Restaurant</h2>
+      <ul id="restaurant-list"></ul>
+    </section>
 
-    <h2>2. Menu</h2>
-    <ul id="menu-list"></ul>
-    <label class="field">Address <input id="address-input" type="text" maxlength="200"></label>
-    <label class="field">Delivery latitude / longitude (optional)
-      <input id="lat-input" type="number" step="any"> <input id="lng-input" type="number" step="any">
-    </label>
-    <button id="place-order-button" type="button">Place order</button>
-    <div id="order-summary"></div>
-    <p id="form-message" class="error" role="alert"></p>
-  </section>
+    <section class="panel">
+      <h2>2. Menu</h2>
+      <ul id="menu-list"></ul>
+      <label class="field">Address <input id="address-input" type="text" maxlength="200"></label>
+      <button id="place-order-button" type="button">Place order</button>
+      <p id="form-message" class="error" role="alert"></p>
+    </section>
+  </div>
 
-  <section class="panel">
-    <h2>3. Tracking <span id="tracking-order"></span></h2>
-    <p>Status: <span id="tracking-status"></span></p>
-    <p>ETA: <span id="tracking-eta"></span></p>
-    <ul id="tracking-history"></ul>
-    <p id="poll-state"></p>
-    <p id="tracking-error" class="error" role="alert"></p>
-  </section>
+  <div class="column">
+    <section class="panel">
+      <h2>3. Order Information</h2>
+      <dl>
+        <dt>Restaurant</dt><dd id="order-restaurant">-</dd>
+        <dt>Order</dt><dd id="order-number">-</dd>
+        <dt>Deliver to</dt><dd id="order-address">-</dd>
+      </dl>
+      <ul id="order-items"></ul>
+      <p class="bill"><span>Subtotal</span><span id="order-subtotal">-</span></p>
+      <p class="bill total"><span>Total (nearest 5¢)</span><span id="order-total">-</span></p>
+      <p class="small">No tax is applied.</p>
+    </section>
+
+    <section class="panel">
+      <h2>4. Tracking <span id="tracking-order"></span></h2>
+      <p>Status: <span id="tracking-status"></span></p>
+      <p>ETA: <span id="tracking-eta"></span></p>
+      <ul id="tracking-history"></ul>
+      <p id="poll-state"></p>
+      <p id="tracking-error" class="error" role="alert"></p>
+    </section>
+  </div>
 </main>
 
 <script>
@@ -74,6 +108,8 @@ let selectedRestaurantId = null;
 let activeOrderId = null;
 let pollTimer = null;
 let lastPollSeconds = null;
+// Restaurant id -> name; order responses carry only restaurant_id (TRK-49).
+const restaurantNames = new Map();
 
 // The only place fetch() is called. Never throws: a network failure is status 0, and a body
 // that is not JSON (Ex: a 500's plain text) is data null (TRK-46).
@@ -121,6 +157,12 @@ function formatDollars(cents) {
   return "$" + (cents / 100).toFixed(2);
 }
 
+// Nearest multiple of 5 cents (TRK-50). With whole cents, cents / 5 is never exactly halfway,
+// so a remainder of 1-2 rounds down and 3-4 rounds up. Display only.
+function roundToNearest5(cents) {
+  return Math.round(cents / 5) * 5;
+}
+
 // Local time; the app sends 6 fractional digits and the JavaScript date format defines 3 (TRK-38).
 function formatTime(iso, withSeconds) {
   const date = new Date(iso.replace(/(\.\d{3})\d+/, "$1"));
@@ -141,6 +183,7 @@ async function loadRestaurants() {
   message.textContent = "";
   list.replaceChildren();
   for (const restaurant of result.data) {
+    restaurantNames.set(restaurant.id, restaurant.name);
     const label = document.createElement("label");
     const radio = document.createElement("input");
     radio.type = "radio";
@@ -203,22 +246,12 @@ async function placeOrder() {
     message.textContent = "Pick at least one item: set a quantity of 1 or more.";
     return; // no request is sent (TRK-31)
   }
-
+  // No coordinates: every order from the page uses the default distance (TRK-32).
   const body = {
     restaurant_id: selectedRestaurantId,
     items,
     address: document.getElementById("address-input").value,
   };
-  // Empty is decided on the text, before converting: Number("") is 0 (TRK-32).
-  // The pairing and range checks are left to the server (TRK-20).
-  const lat = document.getElementById("lat-input").value;
-  const lng = document.getElementById("lng-input").value;
-  if (lat !== "") {
-    body.delivery_lat = Number(lat);
-  }
-  if (lng !== "") {
-    body.delivery_lng = Number(lng);
-  }
 
   const button = document.getElementById("place-order-button");
   button.disabled = true; // one press places at most one order (TRK-33)
@@ -229,10 +262,52 @@ async function placeOrder() {
     return;
   }
   message.textContent = "";
-  const summary = document.getElementById("order-summary");
-  summary.replaceChildren();
-  addText(summary, "div", `Order #${result.data.id} · ${formatDollars(result.data.total_cents)}`);
-  addText(summary, "div", result.data.address);
+  showOrder(result.data);
+  startTracking(result.data.id);
+}
+
+// Section 3, Order Information (TRK-49, TRK-50). Line totals and the subtotal are the server's.
+function showOrder(order) {
+  const name = restaurantNames.get(order.restaurant_id) ?? `Restaurant #${order.restaurant_id}`;
+  document.getElementById("order-restaurant").textContent = name;
+  document.getElementById("order-number").textContent = `#${order.id}`;
+  document.getElementById("order-address").textContent = order.address;
+  const list = document.getElementById("order-items");
+  list.replaceChildren();
+  for (const item of order.items) {
+    const row = document.createElement("li");
+    const line = `${item.quantity} × ${item.name} @ ${formatDollars(item.unit_price_cents)}`;
+    addText(row, "span", line).className = "item";
+    addText(row, "span", formatDollars(item.line_total_cents));
+    list.append(row);
+  }
+  document.getElementById("order-subtotal").textContent = formatDollars(order.total_cents);
+  document.getElementById("order-total").textContent = formatDollars(roundToNearest5(order.total_cents));
+}
+
+// Header lookup box (TRK-51 to TRK-53). A bad entry or an unknown order changes nothing else.
+async function lookupOrder() {
+  const prompt = document.getElementById("lookup-message");
+  const text = document.getElementById("lookup-input").value.trim();
+  if (text === "") {
+    prompt.textContent = "Enter an order number.";
+    return;
+  }
+  if (!/^[0-9]+$/.test(text) || Number(text) < 1) {
+    prompt.textContent = "Order numbers are whole numbers, 1 or more.";
+    return;
+  }
+  const result = await api("GET", `/orders/${Number(text)}`);
+  if (result.status === 404 || result.status === 422) {
+    prompt.textContent = `Order ${text} was not found.`;
+    return;
+  }
+  if (!result.ok) {
+    prompt.textContent = describeError(result);
+    return;
+  }
+  prompt.textContent = "";
+  showOrder(result.data);
   startTracking(result.data.id);
 }
 
@@ -299,19 +374,26 @@ function renderTracking(data) {
     addText(list, "li", "This order was cancelled.");
     return;
   }
-  // The five steps, each marked reached with its time or not reached yet (TRK-36).
+  // The five steps: reached ones marked with their time; the rest left blank (TRK-36).
   const reachedAt = new Map(data.history.map((entry) => [entry.status, entry.changed_at]));
   for (const step of STEPS) {
     const row = document.createElement("li");
     addText(row, "span", reachedAt.has(step) ? "[x] " : "[ ] ");
     addText(row, "span", step);
-    const time = reachedAt.has(step) ? formatTime(reachedAt.get(step), true) : "not reached yet";
-    addText(row, "span", time).className = "time";
+    if (reachedAt.has(step)) {
+      addText(row, "span", formatTime(reachedAt.get(step), true)).className = "time";
+    }
     list.append(row);
   }
 }
 
 document.getElementById("place-order-button").addEventListener("click", placeOrder);
+document.getElementById("lookup-button").addEventListener("click", lookupOrder);
+document.getElementById("lookup-input").addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    lookupOrder();
+  }
+});
 loadRestaurants();
 </script>
 </body>
