@@ -228,7 +228,7 @@ My optional mode for understanding the code as it's built, which directly prepar
 
 **Next**
 1. Review the baseline and fill in my `AI_LOG.md` fields for entries 1–5.
-2. My browser record for Slices 10-11 in `docs/verification.md` (V-01 to V-20). `run.bat` (committed 2026-10-31): its restart and `fresh` paths are still to be checked by me (the AI's test of them was blocked).
+2. My browser record for Slices 10-11 in `docs/verification.md` (V-01 to V-20). `run.bat` (committed 2026-10-31): verified by me, including restart persistence and `fresh` (AI_LOG entry 23). Nothing pushed yet: pushing needs my approval, and the repo has no remote.
 
 ## Requirements (every change must)
 
