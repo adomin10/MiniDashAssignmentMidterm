@@ -69,6 +69,19 @@ class Order(BaseModel):
     total_cents: int
 
 
+class HistoryEntry(BaseModel):
+    status: OrderStatus
+    changed_at: datetime
+
+
+class Tracking(BaseModel):
+    order_id: int
+    status: OrderStatus
+    estimated_arrival_at: datetime | None  # null once DELIVERED or CANCELLED (TRK-17)
+    history: list[HistoryEntry]  # oldest first (TRK-10)
+    poll_after_seconds: int | None  # null once DELIVERED or CANCELLED: stop polling (TRK-12)
+
+
 class StatusUpdate(BaseModel):
     # A plain str, not OrderStatus: the service rejects unknown values with our own
     # UNKNOWN_STATUS code (TRK-05) instead of FastAPI's generic VALIDATION_ERROR.

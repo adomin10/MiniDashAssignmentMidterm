@@ -31,10 +31,10 @@ def insert_tracking(
 
 
 def get_order_for_tracking(conn: sqlite3.Connection, order_id: int) -> dict | None:
-    """The order's status plus everything its ETA needs, in one query."""
+    """The order's status and stored ETA, plus everything a new ETA needs, in one query."""
     row = conn.execute(
-        "SELECT o.status, r.avg_prep_minutes, l.lat AS rest_lat, l.lng AS rest_lng,"
-        " t.delivery_lat, t.delivery_lng"
+        "SELECT o.status, t.estimated_arrival_at, r.avg_prep_minutes,"
+        " l.lat AS rest_lat, l.lng AS rest_lng, t.delivery_lat, t.delivery_lng"
         " FROM orders o"
         " JOIN restaurants r ON r.id = o.restaurant_id"
         " LEFT JOIN restaurant_locations l ON l.restaurant_id = o.restaurant_id"
@@ -68,3 +68,13 @@ def add_history(conn: sqlite3.Connection, order_id: int, status: str, changed_at
         "INSERT INTO order_status_history (order_id, status, changed_at) VALUES (?, ?, ?)",
         (order_id, status, changed_at),
     )
+
+
+def list_history(conn: sqlite3.Connection, order_id: int) -> list[dict]:
+    """Oldest first; entries with the same time in the order they were recorded (TRK-10)."""
+    rows = conn.execute(
+        "SELECT status, changed_at FROM order_status_history WHERE order_id = ?"
+        " ORDER BY changed_at, id",
+        (order_id,),
+    ).fetchall()
+    return [dict(row) for row in rows]

@@ -241,3 +241,18 @@ One entry per significant AI interaction, using the Appendix B template from the
 | What I verified | Read docs/verification.md in preview as a reviewer would. Ran the guide’s A4 setup and the Slice 7 live check exactly as written, and all outputs matched. |
 | What I changed and why | No changes. |
 | Outcome | The project has a guide that lets reviewers verify every slice independently. |
+
+---
+
+### Entry 17
+
+| Field | Entry |
+|---|---|
+| Entry # / date | 17 / Oct 30, 2026, ~9:35 pm |
+| Tool, model, mode | Claude Code (VS Code extension), Claude Opus 5.5 (`claude-opus-5-5`), agent mode with auto permissions |
+| Slice | Slice 8: GET /orders/{id}/tracking with polling hint |
+| Prompt (verbatim or summarized) | Verbatim: "Verified. Slice 7 commits both accepted for commit. New objective to follow. Primary Objective: Begin development of "Slice 8: GET /orders/{id}/tracking with polling hint." Output step-by-step instructions for manual verification as necessary. "verification.md" is also to be updated accordingly." |
+| What the AI produced | First it committed Slice 7 (`15b56c7`, from the saved Slice 7 snapshot) and the verification guide (`59800af`), and checked that each passes on its own. My filled-in fields for entries 15 and 16 were made after the snapshot, so they landed in the guide commit. For Slice 8: `src/routes/tracking.py` (`GET /orders/{id}/tracking`), `get_tracking` and `POLL_AFTER_SECONDS = 5` in `src/services/tracking.py` (null once final), `list_history` (`ORDER BY changed_at, id`) and the stored ETA added to `get_order_for_tracking` in `src/repository/tracking.py`, `Tracking` / `HistoryEntry` models, the router in `src/app.py`, and the README (endpoint row and "Track an order" example). New `tests/test_tracking_endpoint.py` (11 tests: full response body hard-coded, same-timestamp history order, history scoped to its order, poll hint for every active and final status, 404, out-of-range id). Four mutation checks were all caught. The Slice 8 section of `docs/verification.md` (a `Get-Tracking` helper, a live check, and an optional live polling client that stops by itself) was run as written, the polling client included. |
+| What I verified | Full suite: 160 passed. The 11 Slice 8 tests passed, and ruff check and format were clean. Ran the guide’s Slice 8 live check as written: PLACED with 1 entry and poll_after_seconds 5, then 2 entries after PREPARING with PLACED first, then null ETA, 5 entries and null poll hint after DELIVERED. Order 999 returned 404 ORDER_NOT_FOUND. Changed the history order to ORDER BY id DESC myself: 4 failed, 7 passed, and 160 passed again after reverting. |
+| What I changed and why | None. |
+| Outcome | Slice 8 complete and checked by hand. GET /orders/{id}/tracking returns status, ETA, history oldest first, and a poll hint that turns null once the order is final. |

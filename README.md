@@ -46,6 +46,7 @@ To check each feature slice by hand (expected values, a mutation to try, and a l
 | POST | `/orders` | Place an order; returns the new order with its estimated arrival time | 201 |
 | GET | `/orders/{id}` | One order with its items, totals, status, and estimated arrival time | 200 |
 | PATCH | `/orders/{id}/status` | Move the order to its next status (the status flow below); returns the updated order | 200 |
+| GET | `/orders/{id}/tracking` | Live tracking: current status, ETA, every status change so far, and when to ask again | 200 |
 
 **Place an order**
 
@@ -88,6 +89,24 @@ PLACED -> CANCELLED
 ```
 
 `DELIVERED` and `CANCELLED` are final. Anything else (the same status again, skipping a step, going backwards, or leaving a final status) is rejected and changes nothing. Each allowed change is recorded in the order's status history with the time it happened. Checks run in this order: unknown status (422), unknown order (404), then the transition (409).
+
+**Track an order**
+
+```json
+GET /orders/1/tracking
+{
+  "order_id": 1,
+  "status": "PREPARING",
+  "estimated_arrival_at": "2026-10-30T12:34:00Z",
+  "history": [
+    {"status": "PLACED", "changed_at": "2026-10-30T12:00:00Z"},
+    {"status": "PREPARING", "changed_at": "2026-10-30T12:05:00Z"}
+  ],
+  "poll_after_seconds": 5
+}
+```
+
+`history` is oldest first (changes with the same time are listed in the order they were made), and its first entry is always `PLACED`. Clients poll this endpoint for live updates: `poll_after_seconds` is `5` while the order is active, and `null` once it is `DELIVERED` or `CANCELLED`, meaning stop polling (see ADR-001 in `docs/design.md` for why polling was chosen). An unknown order is `404 ORDER_NOT_FOUND`.
 
 **Errors** always have this shape:
 

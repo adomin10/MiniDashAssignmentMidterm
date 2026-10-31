@@ -57,6 +57,8 @@ git switch main                   # come back to the latest version
 | `df9e086` | Slice 5: delivery coordinates on `POST /orders` | 118 |
 | `cb1443f` | Slice 6: status flow enforced on `PATCH`, with history | 143 |
 | `15b56c7` | Slice 7: ETA recomputed on every status change | 149 |
+| `59800af` | This verification guide (Slices 1-7) | 149 |
+| (Slice 8 commit) | Slice 8: `GET /orders/{id}/tracking` with polling hint | 160 |
 
 > **Note:** `ruff format --check` reports `docs/design.md` at commits `2520408` and `9d78fd6`. That is real history: commit `a4e6e41` excludes `docs/` from ruff.
 
@@ -86,6 +88,10 @@ function Patch-Status($id, $status) {
         $eta = if ($null -eq $r.estimated_arrival_at) { "null" } else { "in $(Minutes-Until $r.estimated_arrival_at) min" }
         "200 status=$($r.status) eta $eta"
     }
+    catch { "$($_.Exception.Response.StatusCode.value__) $($_.ErrorDetails.Message)" }
+}
+function Get-Tracking($id) {
+    try { Invoke-RestMethod "$api/orders/$id/tracking" | ConvertTo-Json -Depth 5 }
     catch { "$($_.Exception.Response.StatusCode.value__) $($_.ErrorDetails.Message)" }
 }
 ```
@@ -405,6 +411,68 @@ Patch-Status 2 CANCELLED                    # 200 status=CANCELLED eta null
 
 ---
 
-## Slices 8 and 9
+## Slice 8: GET /orders/{id}/tracking with polling hint
 
-Added here when they are built.
+- **Delivers:** the customer-facing tracking endpoint. It returns the order id, current status, current ETA, the full status history (oldest first; entries with the same time in the order they were recorded), and `poll_after_seconds`: `5` while the order is active, `null` once it is `DELIVERED` or `CANCELLED` (stop polling). An unknown order is 404 `ORDER_NOT_FOUND`.
+- **Criteria:** TRK-06 (tracking), TRK-09, TRK-10, TRK-11, TRK-12, TRK-18.
+- **Code:** `src/routes/tracking.py`, `get_tracking` and `POLL_AFTER_SECONDS` in `src/services/tracking.py`, `list_history` in `src/repository/tracking.py`, `Tracking` and `HistoryEntry` in `src/models.py`.
+
+**Automated check**
+
+```powershell
+.venv\Scripts\python -m pytest tests/test_tracking_endpoint.py -v
+```
+
+Expected: `11 passed`. `test_trk09_tracking_returns_full_shape` compares the whole response with a hard-coded JSON body.
+
+**Check by hand**
+
+- In `test_trk09_tracking_returns_full_shape`, the order is placed at 12:00 and moved to `PREPARING` at 12:05, with no coordinates: ETA = 12:05 + 20 prep + 9 travel = **12:34**, and the history has two entries, `PLACED` at 12:00 then `PREPARING` at 12:05.
+- In `list_history`, the SQL ends with `ORDER BY changed_at, id`: by time, and by insertion order for equal times.
+- In `get_tracking`, `poll_after_seconds` is `None if status in TERMINAL else POLL_AFTER_SECONDS`.
+
+**Live check** (A4 server running, helpers pasted, including `Get-Tracking`)
+
+```powershell
+$null = Post-Order '{"restaurant_id":1,"items":[{"menu_item_id":1,"quantity":1}],"address":"x"}'
+Get-Tracking 1              # status PLACED, 1 history entry (PLACED), poll_after_seconds 5
+Patch-Status 1 PREPARING    # 200
+Get-Tracking 1              # 2 history entries, PLACED first, then PREPARING
+Patch-Status 1 CANCELLED    # 409 CANCEL_NOT_ALLOWED
+Patch-Status 1 READY        # 200
+Patch-Status 1 PICKED_UP    # 200
+Patch-Status 1 DELIVERED    # 200
+Get-Tracking 1              # status DELIVERED, estimated_arrival_at null, 5 history entries, poll_after_seconds null
+Get-Tracking 999            # 404 ORDER_NOT_FOUND
+```
+
+Expected: every history time is in UTC with a `Z`, and the rejected cancel added no history entry.
+
+**Optional: watch polling live** (needs a third terminal; paste the helpers there too)
+
+In terminal 2, place an order and start a client that polls as the server tells it to:
+
+```powershell
+$null = Post-Order '{"restaurant_id":1,"items":[{"menu_item_id":1,"quantity":1}],"address":"x"}'
+do {
+    $t = Invoke-RestMethod "$api/orders/2/tracking"
+    "{0:HH:mm:ss}  {1,-10} history={2}  next poll in: {3}" -f (Get-Date), $t.status, $t.history.Count, $t.poll_after_seconds
+    if ($t.poll_after_seconds) { Start-Sleep -Seconds $t.poll_after_seconds }
+} while ($t.poll_after_seconds)
+"stopped polling: order is $($t.status)"
+```
+
+In terminal 3, move the order a step at a time: `Patch-Status 2 PREPARING`, `Patch-Status 2 READY`, `Patch-Status 2 PICKED_UP`, `Patch-Status 2 DELIVERED`. Expected: terminal 2 prints a line every 5 seconds and picks up each new status and history count. After `DELIVERED` it prints `stopped polling: order is DELIVERED` and ends by itself.
+
+**Mutation**
+
+- In `src/repository/tracking.py`, change `" ORDER BY changed_at, id",` to `" ORDER BY id DESC",`.
+- Run `.venv\Scripts\python -m pytest tests/test_tracking_endpoint.py`. Expected: `4 failed`.
+
+**Passes when:** 11 tests pass, the live responses match (poll hint `5` while active, `null` when final), and the mutation is caught.
+
+---
+
+## Slice 9
+
+Added here when it is built.

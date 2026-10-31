@@ -1,4 +1,4 @@
-"""Order tracking rules: the status history and the stored ETA."""
+"""Order tracking rules: the status history, the stored ETA, and the tracking view."""
 
 import sqlite3
 from datetime import datetime
@@ -8,7 +8,10 @@ from src.errors import ConflictError, NotFoundError
 from src.models import OrderStatus
 from src.repository import tracking as tracking_repo
 from src.tracking.eta import compute_eta, distance_km
-from src.tracking.status_flow import parse_status, validate_transition
+from src.tracking.status_flow import TERMINAL, parse_status, validate_transition
+
+# How long a client should wait before asking again, while the order is still moving (TRK-11).
+POLL_AFTER_SECONDS = 5
 
 
 def start_tracking(
@@ -62,3 +65,18 @@ def change_status(conn: sqlite3.Connection, clock: Clock, order_id: int, raw_sta
                 "its status was changed by another update first.",
             )
         tracking_repo.add_history(conn, order_id, target.value, changed_at.isoformat())
+
+
+def get_tracking(conn: sqlite3.Connection, order_id: int) -> dict:
+    """Current status, ETA, full history and the polling hint (TRK-09 to TRK-12)."""
+    order = tracking_repo.get_order_for_tracking(conn, order_id)
+    if order is None:
+        raise NotFoundError("ORDER_NOT_FOUND", f"Order {order_id} does not exist.")
+    status = OrderStatus(order["status"])
+    return {
+        "order_id": order_id,
+        "status": status,
+        "estimated_arrival_at": order["estimated_arrival_at"],
+        "history": tracking_repo.list_history(conn, order_id),
+        "poll_after_seconds": None if status in TERMINAL else POLL_AFTER_SECONDS,  # null: stop
+    }
