@@ -57,6 +57,7 @@ docs/                 SUBMITTED, all of it: the professor sees every file used t
   design.md           mine: components, interfaces, data changes, ETA model, Mermaid diagrams, ADR-001 (polling)
   tasks.md            9 ordered slices with tests + traceability; decisions D1-D6 (AI-drafted, entry 8)
   verification.md     manual verification guide for reviewers: setup, then one section per slice (AI-written, entry 16)
+  requirements_frontend.md, design_frontend.md   mine: stretch goal (front-end page), TRK-25..48, US-12..16, ADR-002; Markdown + marked review notes by AI (entry 20)
   SpecTemplate_TrackC.md            /spec filled template for the tasks.md plan
   MiniDash Assignment Midterm.pdf   the assignment (primary baseline document). Never modify it.
   ProjectSetupSpecs.txt             my setup specs
@@ -180,7 +181,7 @@ My optional mode for understanding the code as it's built, which directly prepar
 - Project setup: this `CLAUDE.md`, `.claude/` (skills `spec`, `walkthrough`, `quiz`, `ailog`; output style `learn`; `settings.local.json`), `docs/learning/profile.md` + `log.md`. Ported and adapted from `ExternalReferences/.claude` (setup reference only).
 - Environment: `.venv` (Python 3.11.0) with the approved dependencies, `requirements.txt` (pinned), `pyproject.toml`, `.gitignore` (prepared for later; review before the first commit).
 - **Baseline** (Appendix C, AI-generated): `src/`, `tests/`, `README.md`. Verified: 18 tests pass, `ruff check` and `ruff format --check` clean, two mutation checks caught (line total `*` → `+`; menu lookup ignoring the restaurant), live uvicorn smoke run of all five endpoints plus a 404.
-- `AI_LOG.md`: entries 1–2 (setup), 3 (baseline), 4 (candidate user stories), 5 (`CLAUDE.md` update for the `docs/` move), 6 (Mermaid guide), 7 (Markdown formatting of requirements/design), 8 (`/spec` + `tasks.md`), 9 (Slice 1), 10 (Slice 2), 11 (Slice 3), 12 (Slice 4), 13 (Slice 5), 14 (Slice 6), 15 (Slice 7), 16 (verification guide), 17 (Slice 8), 18 (Slice 9), 19 (After Slice 9). My `TODO(me)` fields are filled in for 10, 11, 15 and 16; still open in 1–9, 12–14 and 17–19.
+- `AI_LOG.md`: entries 1–2 (setup), 3 (baseline), 4 (candidate user stories), 5 (`CLAUDE.md` update for the `docs/` move), 6 (Mermaid guide), 7 (Markdown formatting of requirements/design), 8 (`/spec` + `tasks.md`), 9 (Slice 1), 10 (Slice 2), 11 (Slice 3), 12 (Slice 4), 13 (Slice 5), 14 (Slice 6), 15 (Slice 7), 16 (verification guide), 17 (Slice 8), 18 (Slice 9), 19 (After Slice 9), 20 (front-end spec review). My `TODO(me)` fields are filled in for 10, 11, 15 and 16; still open in 1–9, 12–14 and 17–20.
 - `docs/requirements.md` and `docs/design.md` (mine; Markdown formatting by AI, entry 7). `docs/tasks.md` (9 slices, AI-drafted from them, entry 8).
 - `docs/UserStories_Candidates.md`: 16 AI-drafted candidate user stories (US-1…US-16), out-of-scope candidates, and one EARS example, as input for my spec (`AI_LOG.md` entry 4).
 
@@ -221,7 +222,7 @@ My optional mode for understanding the code as it's built, which directly prepar
 
 **Next**
 1. Review the baseline and fill in my `AI_LOG.md` fields for entries 1–5.
-2. Stretch goal (front-end page): review `docs/requirements_frontend.md` and `docs/design_frontend.md`, then build when I say go.
+2. Stretch goal (front-end page): my decisions on the review notes are applied (2026-10-30: header `#C62828`, error text `#FF0000`, `formatTime` trims to ms, `url(//` in `test_trk27`, inline `data:,` icon, items 1-3 in the criteria text); the two docs are committed (finalized spec); build as Slice 10 when I say go.
 
 ## Requirements (every change must)
 
