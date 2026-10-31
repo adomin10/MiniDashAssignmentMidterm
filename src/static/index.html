@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiniDash</title>
+<!-- An empty inline icon: no /favicon.ico request, and nothing loaded from outside (TRK-27). -->
+<link rel="icon" href="data:,">
+<style>
+  /* Palette (TRK-48): red header with white text, white body with black text,
+     orange for borders and trims only, pure red error text. */
+  body { margin: 0; font-family: system-ui, sans-serif; background: #FFFFFF; color: #000000; }
+  header { background: #C62828; color: #FFFFFF; padding: 12px 24px; border-bottom: 4px solid #FF9800; }
+  header h1 { margin: 0; font-size: 1.6rem; }
+  main { display: flex; gap: 24px; padding: 24px; align-items: flex-start; }
+  .panel { flex: 1; border: 2px solid #FF9800; border-radius: 8px; padding: 8px 20px 20px; }
+  h2 { font-size: 1.15rem; border-bottom: 1px solid #FF9800; padding-bottom: 4px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { padding: 6px 0; }
+  .hours { margin-left: 24px; font-size: 0.9rem; }
+  #menu-list li { display: flex; gap: 12px; align-items: center; }
+  #menu-list .name { flex: 1; }
+  #menu-list input { width: 4em; }
+  label.field { display: block; margin-top: 12px; }
+  #address-input { width: 100%; box-sizing: border-box; }
+  #lat-input, #lng-input { width: 8em; }
+  button { margin-top: 16px; padding: 8px 20px; background: #FFFFFF; color: #000000;
+           border: 2px solid #FF9800; border-radius: 6px; font-size: 1rem; cursor: pointer; }
+  button:disabled { cursor: wait; opacity: 0.6; }
+  #order-summary { margin-top: 16px; }
+  #order-summary:not(:empty) { border-left: 4px solid #FF9800; padding-left: 12px; }
+  .error { color: #FF0000; }
+  #tracking-history .time { margin-left: 12px; }
+  #poll-state { margin-top: 16px; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<header><h1>MiniDash</h1></header>
+<main>
+  <section class="panel">
+    <h2>1. Restaurant</h2>
+    <ul id="restaurant-list"></ul>
+
+    <h2>2. Menu</h2>
+    <ul id="menu-list"></ul>
+    <label class="field">Address <input id="address-input" type="text" maxlength="200"></label>
+    <label class="field">Delivery latitude / longitude (optional)
+      <input id="lat-input" type="number" step="any"> <input id="lng-input" type="number" step="any">
+    </label>
+    <button id="place-order-button" type="button">Place order</button>
+    <div id="order-summary"></div>
+    <p id="form-message" class="error" role="alert"></p>
+  </section>
+
+  <section class="panel">
+    <h2>3. Tracking <span id="tracking-order"></span></h2>
+    <p>Status: <span id="tracking-status"></span></p>
+    <p>ETA: <span id="tracking-eta"></span></p>
+    <ul id="tracking-history"></ul>
+    <p id="poll-state"></p>
+    <p id="tracking-error" class="error" role="alert"></p>
+  </section>
+</main>
+
+<script>
+"use strict";
+
+// The five steps of the status flow, in order (TRK-36).
+const STEPS = ["PLACED", "PREPARING", "READY", "PICKED_UP", "DELIVERED"];
+// Used only if the network fails before any poll_after_seconds has arrived (TRK-42).
+const DEFAULT_RETRY_SECONDS = 5;
+
+let selectedRestaurantId = null;
+let activeOrderId = null;
+let pollTimer = null;
+let lastPollSeconds = null;
+
+// The only place fetch() is called. Never throws: a network failure is status 0, and a body
+// that is not JSON (Ex: a 500's plain text) is data null (TRK-46).
+async function api(method, path, body) {
+  let response;
+  try {
+    response = await fetch(path, {
+      method,
+      headers: body === undefined ? {} : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    return { ok: false, status: 0, data: null };
+  }
+  let data = null;
+  try {
+    data = await response.json();
+  } catch {
+    data = null;
+  }
+  return { ok: response.ok, status: response.status, data };
+}
+
+// "CODE: message" for the API's error body, a general message otherwise (TRK-45, TRK-46).
+function describeError(result) {
+  if (result.status === 0) {
+    return "Could not reach the server.";
+  }
+  const error = result.data && result.data.error;
+  if (error && typeof error.code === "string") {
+    return `${error.code}: ${error.message}`;
+  }
+  return `HTTP ${result.status}: The request was rejected.`;
+}
+
+// Every value from the API or the customer reaches the screen as text, never markup (TRK-47).
+function addText(parent, tag, text) {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  parent.append(element);
+  return element;
+}
+
+function formatDollars(cents) {
+  return "$" + (cents / 100).toFixed(2);
+}
+
+// Local time; the app sends 6 fractional digits and the JavaScript date format defines 3 (TRK-38).
+function formatTime(iso, withSeconds) {
+  const date = new Date(iso.replace(/(\.\d{3})\d+/, "$1"));
+  const parts = withSeconds
+    ? { hour: "numeric", minute: "2-digit", second: "2-digit" }
+    : { hour: "numeric", minute: "2-digit" };
+  return date.toLocaleTimeString([], parts);
+}
+
+async function loadRestaurants() {
+  const message = document.getElementById("form-message");
+  const list = document.getElementById("restaurant-list");
+  const result = await api("GET", "/restaurants");
+  if (!result.ok) {
+    message.textContent = describeError(result);
+    return;
+  }
+  message.textContent = "";
+  list.replaceChildren();
+  for (const restaurant of result.data) {
+    const label = document.createElement("label");
+    const radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = "restaurant";
+    radio.value = String(restaurant.id);
+    radio.addEventListener("change", () => selectRestaurant(restaurant.id));
+    label.append(radio, " ");
+    addText(label, "strong", restaurant.name);
+    label.append(" ");
+    addText(label, "span", restaurant.cuisine);
+    const hours = `${restaurant.opens_at}-${restaurant.closes_at} · ${restaurant.avg_prep_minutes} min prep`;
+    addText(label, "div", hours).className = "hours";
+    const item = document.createElement("li");
+    item.append(label);
+    list.append(item);
+  }
+}
+
+async function selectRestaurant(id) {
+  selectedRestaurantId = id;
+  const message = document.getElementById("form-message");
+  const list = document.getElementById("menu-list");
+  list.replaceChildren();
+  const result = await api("GET", `/restaurants/${id}/menu`);
+  if (id !== selectedRestaurantId) {
+    return; // another restaurant was picked while this menu was loading
+  }
+  if (!result.ok) {
+    message.textContent = describeError(result);
+    return;
+  }
+  message.textContent = "";
+  for (const menuItem of result.data) {
+    const row = document.createElement("li");
+    addText(row, "span", menuItem.name).className = "name";
+    addText(row, "span", formatDollars(menuItem.price_cents));
+    const quantity = document.createElement("input");
+    quantity.type = "number";
+    quantity.min = "0";
+    quantity.step = "1";
+    quantity.value = "0";
+    quantity.dataset.menuItemId = String(menuItem.id);
+    quantity.setAttribute("aria-label", `Quantity of ${menuItem.name}`);
+    row.append(quantity);
+    list.append(row);
+  }
+}
+
+async function placeOrder() {
+  const message = document.getElementById("form-message");
+  const items = [];
+  for (const box of document.querySelectorAll("#menu-list input")) {
+    const quantity = Number(box.value);
+    // A whole number of 1 or more, else left out; never rounded (TRK-30).
+    if (Number.isInteger(quantity) && quantity >= 1) {
+      items.push({ menu_item_id: Number(box.dataset.menuItemId), quantity });
+    }
+  }
+  if (items.length === 0) {
+    message.textContent = "Pick at least one item: set a quantity of 1 or more.";
+    return; // no request is sent (TRK-31)
+  }
+
+  const body = {
+    restaurant_id: selectedRestaurantId,
+    items,
+    address: document.getElementById("address-input").value,
+  };
+  // Empty is decided on the text, before converting: Number("") is 0 (TRK-32).
+  // The pairing and range checks are left to the server (TRK-20).
+  const lat = document.getElementById("lat-input").value;
+  const lng = document.getElementById("lng-input").value;
+  if (lat !== "") {
+    body.delivery_lat = Number(lat);
+  }
+  if (lng !== "") {
+    body.delivery_lng = Number(lng);
+  }
+
+  const button = document.getElementById("place-order-button");
+  button.disabled = true; // one press places at most one order (TRK-33)
+  const result = await api("POST", "/orders", body);
+  button.disabled = false;
+  if (!result.ok) {
+    message.textContent = describeError(result);
+    return;
+  }
+  message.textContent = "";
+  const summary = document.getElementById("order-summary");
+  summary.replaceChildren();
+  addText(summary, "div", `Order #${result.data.id} · ${formatDollars(result.data.total_cents)}`);
+  addText(summary, "div", result.data.address);
+  startTracking(result.data.id);
+}
+
+function startTracking(orderId) {
+  clearTimeout(pollTimer); // stop polling the previous order (TRK-44)
+  pollTimer = null;
+  activeOrderId = orderId;
+  lastPollSeconds = null;
+  for (const id of ["tracking-order", "tracking-status", "tracking-eta", "poll-state", "tracking-error"]) {
+    document.getElementById(id).textContent = "";
+  }
+  document.getElementById("tracking-history").replaceChildren();
+  pollOnce(orderId);
+}
+
+// One tracking request, then the next one is scheduled from the response (Polling Rules).
+async function pollOnce(orderId) {
+  pollTimer = null;
+  const result = await api("GET", `/orders/${orderId}/tracking`);
+  if (orderId !== activeOrderId) {
+    return; // a response for an order that is no longer tracked is thrown away (TRK-44)
+  }
+  const pollState = document.getElementById("poll-state");
+  const trackingError = document.getElementById("tracking-error");
+
+  if (result.ok) {
+    trackingError.textContent = "";
+    renderTracking(result.data);
+    if (result.data.poll_after_seconds === null) {
+      pollState.textContent = "Tracking ended."; // final status: stop polling (TRK-41)
+      return;
+    }
+    lastPollSeconds = result.data.poll_after_seconds;
+    pollState.textContent = `Updating every ${lastPollSeconds} s`;
+    pollTimer = setTimeout(() => pollOnce(orderId), lastPollSeconds * 1000); // TRK-40
+  } else if (result.status === 0) {
+    // Network failure: keep what is on screen and try again (TRK-42).
+    const wait = lastPollSeconds === null ? DEFAULT_RETRY_SECONDS : lastPollSeconds;
+    pollState.textContent = `Lost connection to the server. Trying again in ${wait} s.`;
+    pollTimer = setTimeout(() => pollOnce(orderId), wait * 1000);
+  } else {
+    trackingError.textContent = describeError(result); // error response: stop (TRK-43)
+    pollState.textContent = "Tracking stopped.";
+  }
+}
+
+function renderTracking(data) {
+  document.getElementById("tracking-order").textContent = `Order #${data.order_id}`;
+  document.getElementById("tracking-status").textContent = data.status;
+  const eta = data.estimated_arrival_at;
+  document.getElementById("tracking-eta").textContent =
+    eta === null ? (data.status === "CANCELLED" ? "Cancelled" : "Delivered") : formatTime(eta, false);
+
+  const list = document.getElementById("tracking-history");
+  list.replaceChildren();
+  if (data.status === "CANCELLED") {
+    // The history as returned, in place of the five steps (TRK-37).
+    for (const entry of data.history) {
+      const row = document.createElement("li");
+      addText(row, "span", entry.status);
+      addText(row, "span", formatTime(entry.changed_at, true)).className = "time";
+      list.append(row);
+    }
+    addText(list, "li", "This order was cancelled.");
+    return;
+  }
+  // The five steps, each marked reached with its time or not reached yet (TRK-36).
+  const reachedAt = new Map(data.history.map((entry) => [entry.status, entry.changed_at]));
+  for (const step of STEPS) {
+    const row = document.createElement("li");
+    addText(row, "span", reachedAt.has(step) ? "[x] " : "[ ] ");
+    addText(row, "span", step);
+    const time = reachedAt.has(step) ? formatTime(reachedAt.get(step), true) : "not reached yet";
+    addText(row, "span", time).className = "time";
+    list.append(row);
+  }
+}
+
+document.getElementById("place-order-button").addEventListener("click", placeOrder);
+loadRestaurants();
+</script>
+</body>
+</html>

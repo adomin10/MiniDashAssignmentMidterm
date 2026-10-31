@@ -62,7 +62,9 @@ git switch main                   # come back to the latest version
 | `59800af` | This verification guide (Slices 1-7) | 149 |
 | `095111d` | Slice 8: `GET /orders/{id}/tracking` with polling hint | 160 |
 | `ef11430` | Slice 9: driver simulator script | 171 |
-| (latest commit) | Final checks: clean-checkout regression, traceability, design.md diagrams | 171 |
+| `82c08b2` | Final checks: clean-checkout regression, traceability, design.md diagrams | 171 |
+| `1d2a280` | Front-end page spec: `requirements_frontend.md`, `design_frontend.md` | 171 |
+| (Slice 10 commit) | Slice 10: front-end page | 177 |
 
 > **Note:** `ruff format --check` reports `docs/design.md` at commits `2520408` and `9d78fd6`. That is real history: commit `a4e6e41` excludes `docs/` from ruff.
 
@@ -524,11 +526,84 @@ Then stop the server (Ctrl + C) and run the simulator once more: `.venv\Scripts\
 
 ---
 
+## Slice 10: Front-end page (stretch goal)
+
+- **Delivers:** one customer-facing page at `GET /` (`src/static/index.html`) that runs the whole feature in a browser through the existing API: pick a restaurant, build and place an order, and watch it move with a live ETA. The page only calls `GET /restaurants`, `GET /restaurants/{id}/menu`, `POST /orders` and `GET /orders/{id}/tracking`, and never changes an order's status. `GET /` is kept out of `/docs`.
+- **Criteria:** TRK-25 to TRK-48 ([requirements_frontend.md](requirements_frontend.md)). TRK-25, TRK-26, TRK-27 and TRK-47 have automated tests; the page's behavior is checked by hand (V-01 to V-15 below), because pytest cannot run the page's JavaScript.
+- **Code:** `src/static/index.html`, `src/routes/pages.py`, `src/app.py` (router registered). Design: [design_frontend.md](design_frontend.md) (ADR-002).
+
+**Automated check**
+
+```powershell
+.venv\Scripts\python -m pytest tests/test_page.py -v
+```
+
+Expected: `6 passed`. Two of them test the contract between the page and the core API: `test_trk26_trk27_page_calls_only_existing_api_endpoints` (the calls in the page's script are exactly the four above, and each is a real route) and `test_trk28_trk29_trk34_trk35_api_returns_every_field_the_page_reads` (every field the page reads is in the real responses).
+
+**Check by hand**
+
+- Open `src/static/index.html`. Every `fetch` goes through `api()`; every `api(...)` call uses a relative path (Ex: `"/restaurants"`); nothing from the API or the form is written with anything but `textContent`.
+- Start the app (A4) and open `http://127.0.0.1:8000/docs`: `/` is not listed.
+
+**Mutation**
+
+- In `src/static/index.html`, change `api("POST", "/orders", body)` to `api("POST", "/order", body)` (the page would post to a path the API does not have).
+- Run `.venv\Scripts\python -m pytest tests/test_page.py`. Expected: `1 failed`.
+
+### Browser checks (V-01 to V-15)
+
+These are the manual checks from [design_frontend.md](design_frontend.md), Testing Approach. Do them in **one** current desktop browser and fill in the record table at the end.
+
+**Before you start**
+
+1. Start the app as in A4 (terminal 1), on the throwaway database: `$env:MINIDASH_DB = "verify.db"`, then `.venv\Scripts\python -m uvicorn src.main:app`.
+2. Open `http://127.0.0.1:8000/` in the browser.
+3. Open the developer tools (F12) and select the **Network** tab. It lists every request the page sends; click one to see its request body (**Payload**) and response.
+4. In a second terminal, paste the A4 helpers (V-08 uses `Invoke-RestMethod` from there).
+5. Times on the page are in your local time. Order ids grow by one with every order placed.
+
+| Check | Criteria | Steps | Expected |
+|---|---|---|---|
+| **V-01** | TRK-27, TRK-28 | Load (or reload) the page. | All 5 restaurants are listed with name, cuisine, hours and prep time, matching `GET /restaurants` in `/docs` (Ex: "Lotus Garden Chinese, 11:00-22:00 · 20 min prep"). In the Network tab every request goes to `127.0.0.1:8000`, and there is no request for `/favicon.ico`. |
+| **V-02** | TRK-29 | Pick **Nonna's Kitchen**. | The menu shows Margherita Pizza `$16.00`, Spaghetti Carbonara `$17.50`, Tiramisu `$8.50` (as `GET /restaurants/2/menu`), every quantity box at `0`. |
+| **V-03** | TRK-31 | With every quantity at 0, press **Place order**. | "Pick at least one item: set a quantity of 1 or more." appears in red, and **no** `POST /orders` appears in the Network tab. |
+| **V-04** | TRK-30, TRK-32, TRK-34, TRK-35, TRK-36, TRK-38 | Set Tiramisu to `2`, type an address (Ex: `350 5th Ave, New York, NY`), leave both coordinate boxes empty, press **Place order**. | The summary shows "Order #N · `$17.00`" and the address. Tracking shows `[x] PLACED` with a local time to the second; the other 4 steps "not reached yet". The ETA is the placement time **+ 34 min** (25 prep + 9 travel), to the minute. The `POST /orders` payload has no `delivery_lat` or `delivery_lng`. |
+| **V-05** | TRK-36, TRK-38, TRK-40, TRK-41 | With that order on screen, run in terminal 2: `.venv\Scripts\python -m scripts.simulate_driver N --delay 6` (N from "Order #N"). | Each new status appears within about 5 s, marked `[x]` with its time. The ETA changes at `READY` (+14 min from that moment) and `PICKED_UP` (+9 min); at `PREPARING` it moves by only the 6 s delay, so to the minute it may look the same. At `DELIVERED` the ETA shows **Delivered** and the page says "Tracking ended." After that, no more `tracking` requests appear in the Network tab. |
+| **V-06** | TRK-32, TRK-45 | Pick a restaurant, set a quantity, type an address, fill in **only** the latitude (Ex: `40.7`), press **Place order**. | A `POST /orders` is sent, and "INVALID_COORDINATES: Send both delivery_lat and delivery_lng, or neither." appears in red. No new order summary appears (an earlier order's summary, if any, stays). |
+| **V-07** | TRK-45 | Clear the latitude, set a quantity, leave the address **empty**, press **Place order**. | A `POST /orders` is sent, and "VALIDATION_ERROR: The request body or parameters are invalid." appears. No new order summary appears. |
+| **V-08** | TRK-37, TRK-39, TRK-41 | Place a new order. In terminal 2: `Patch-Status N CANCELLED` (or send it from `/docs`). | Within about 5 s the tracking panel lists `PLACED` and `CANCELLED`, each with its time, then "This order was cancelled."; the ETA shows **Cancelled**; "Tracking ended."; no more `tracking` requests. |
+| **V-09** | TRK-42 | Place a new order. While it is tracked, stop uvicorn (Ctrl + C in terminal 1). Wait about 15 s, then start it again with the **same** command in the same terminal. | While it is down: "Lost connection to the server. Trying again in 5 s." and the last status stays on screen; failed `tracking` requests appear about every 5 s. After the restart: "Updating every 5 s" again and tracking continues (the database file is kept on restart). |
+| **V-10** | TRK-33 | In the Network tab, set throttling to **Slow 4G** (or **3G**). Place a new order by **double-clicking** Place order. Set throttling back to **No throttling**. | Exactly **one** `POST /orders` is sent, and the button is greyed out (disabled) until its response arrives. |
+| **V-11** | TRK-44 | Place order A. While it is tracked, place order B. Watch the Network tab for 15 s. | After B's `201`, `tracking` requests go only to B's id; the heading shows "Order #B" and A's details never come back. |
+| **V-12** | TRK-47 | Place an order with the address `<b>bold</b><img src=x>`. | The summary shows exactly that text, characters and all: no bold text, no broken-image icon. |
+| **V-13** | TRK-43 | Place a new order. While it is tracked, stop uvicorn and start it on a new, empty database: `$env:MINIDASH_DB = "verify_frontend.db"; .venv\Scripts\python -m uvicorn src.main:app`. | The page shows "ORDER_NOT_FOUND: Order N does not exist." in red and "Tracking stopped."; no more `tracking` requests. Then stop uvicorn, run `$env:MINIDASH_DB = "verify.db"` and start it again for the remaining checks (`verify_frontend.db` is ignored by git; delete it at the end). |
+| **V-14** | TRK-46 | (a) In `src/static/index.html`, change `api("GET", "/restaurants")` to `api("GET", "/restaurantz")` and **reload** the page (F5; the browser may otherwise reuse its cached copy, since `GET /` sends no `Cache-Control` header). Then undo the edit (`git restore src/static/index.html`) and reload. (b) Stop uvicorn and pick a different restaurant. Start uvicorn again. | (a) "HTTP 404: The request was rejected." appears in red; after undoing and reloading, the restaurants are back. (b) "Could not reach the server." appears in red. |
+| **V-15** | TRK-48 | Look at the page with an error on screen (Ex: from V-06). | Header red (`#C62828`) with white text; body white with black text; orange only on borders and trims, never on text; error text pure red (`#FF0000`). |
+
+**Mutation (manual):** in `src/static/index.html`, find `pollState.textContent = "Tracking ended.";` and add on the next line, before `return;`: `pollTimer = setTimeout(() => pollOnce(orderId), 5000);`. Reload the page (F5) and re-run V-05: `tracking` requests must keep appearing after `DELIVERED`. Then `git restore src/static/index.html`, reload, and re-run V-05: they must stop. Record both runs.
+
+**Clean up:** stop uvicorn, then `Remove-Item verify.db, verify_frontend.db -ErrorAction SilentlyContinue` and `$env:MINIDASH_DB = $null`.
+
+**Record** (one browser for all checks):
+
+Browser and version: ____________________  Date: ____________  Checked by: ____________________
+
+| Check | Pass / Fail | Notes |
+|---|---|---|
+| V-01 to V-15, one row each | | |
+| Manual mutation (fails, then passes after restore) | | |
+
+> **Pre-check by Claude (2026-10-30), not a substitute for the record above:** every check V-01 to V-15 and the manual mutation were run automatically in headless Chrome 156.0.8078.79, driving this page against a live uvicorn through the browser's DevTools protocol (a throwaway script outside the repository; no package installed): 29 of 29 checks passed. V-10 used real (trusted) mouse input for the double click.
+
+**Passes when:** `tests/test_page.py` passes (6), its mutation is caught, and every row of the record is Pass in the named browser.
+
+---
+
 ## Part B: Final checks (after Slice 9)
 
 These are the whole-feature checks from **After Slice 9** in [tasks.md](tasks.md). Run them on a fresh clone.
 
-**B1. Regression from a clean checkout.** Do Part A2 in a fresh clone. Expected: the latest count from A3 (171), `All checks passed!`, and `N files already formatted`. Then start the app (A4) and run the simulator on a new order (Slice 9 live check).
+**B1. Regression from a clean checkout.** Do Part A2 in a fresh clone. Expected: the latest count from A3 (177), `All checks passed!`, and `N files already formatted`. Then start the app (A4) and run the simulator on a new order (Slice 9 live check).
 
 **B2. Every criterion has a test.** List the criterion IDs that appear in test names:
 
@@ -536,7 +611,7 @@ These are the whole-feature checks from **After Slice 9** in [tasks.md](tasks.md
 .venv\Scripts\python -m pytest --collect-only -q | Select-String -Pattern "trk\d\d" -AllMatches | ForEach-Object { $_.Matches.Value } | Sort-Object -Unique
 ```
 
-Expected: 23 IDs, `trk01` to `trk24` with no `trk19` (TRK-19 was removed from [requirements.md](requirements.md); TRK-16 covers it). Compare them with the **Traceability** table in [tasks.md](tasks.md), which also names the test file for each one.
+Expected: 31 IDs: `trk01` to `trk29` with no `trk19` (TRK-19 was removed from [requirements.md](requirements.md); TRK-16 covers it), plus `trk34`, `trk35` and `trk47`. The other front-end criteria (TRK-30 to TRK-33, TRK-36 to TRK-46, TRK-48) are checked by hand (Slice 10, V-01 to V-15). Compare them with the **Traceability** table in [tasks.md](tasks.md), which also names the test file for each one.
 
 **B3. Only the clock reads the real time** (TRK-18, tasks.md assumption A6):
 
@@ -551,5 +626,6 @@ Expected: exactly one line, `src\clock.py`: `return datetime.now(UTC)`.
 - **Component Diagram:** every arrow is a real import or HTTP call. Ex: `simulate_driver.py` calls `GET .../tracking` on `routes/tracking.py` and `PATCH .../status` on `routes/orders.py`, and imports `next_status` from `tracking/status_flow.py`; `services/orders.py` calls `services/tracking.py` (`start_tracking`), never the other way around.
 - **Status Change - Sequence Diagram:** the calls in `change_status` (`src/services/tracking.py`) happen in the drawn order: `parse_status`, `get_order_for_tracking`, `validate_transition`, `clock()`, `distance_km`, `compute_eta`, then inside `with conn:` `update_status_if` and `add_history`.
 - **Status Flow - State Diagram:** the same arrows as `ALLOWED_TRANSITIONS` in `src/tracking/status_flow.py`.
+- **Front-end diagrams** ([design_frontend.md](design_frontend.md)): the component diagram's arrows from the browser are the four `api(...)` calls in `src/static/index.html` plus `GET /` (`src/routes/pages.py`); the polling state diagram matches `pollOnce()` (number: wait and poll again; `null`: ended; status 0: retry; other error: stopped).
 
 **Passes when:** B1 to B3 match exactly, and every B4 comparison holds.

@@ -37,7 +37,7 @@
 
 ```mermaid
 flowchart LR
-    Customer([Customer client])
+    Customer(["Customer client (src/static/index.html or any HTTP client)"])
     Sim([simulate_driver.py])
 
     subgraph Routes

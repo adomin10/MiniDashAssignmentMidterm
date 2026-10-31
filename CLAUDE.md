@@ -68,7 +68,8 @@ docs/                 SUBMITTED, all of it: the professor sees every file used t
 src/
   main.py             uvicorn entry point (app = create_app())
   app.py              create_app(db_path, clock): DB init, routers, error handlers
-  routes/             HTTP only: restaurants.py, orders.py, tracking.py, deps.py (Conn, AppClock, IdPath), error_handlers.py
+  routes/             HTTP only: restaurants.py, orders.py, tracking.py, pages.py (GET / serves the page), deps.py (Conn, AppClock, IdPath), error_handlers.py
+  static/index.html   the front-end page (Slice 10): plain HTML + JavaScript, one file, calls only the existing API
   services/           business rules: restaurants.py, orders.py, tracking.py
   repository/         all SQL, parameterized: restaurants.py, orders.py, tracking.py
   tracking/           pure Track C domain rules: status_flow.py (Slice 1), eta.py (Slice 2)
@@ -78,7 +79,7 @@ src/
   db.py, schema.sql   connect(), init_db(); idempotent schema (append new tables at the end); Track C tables restaurant_locations, order_tracking, order_status_history (Slice 3)
   seed.py             5 restaurants, 15 menu items, 5 restaurant locations
 scripts/              simulate_driver.py: driver simulator, HTTP only (Slice 9)
-tests/                conftest.py (temp DB + fixed clock per test, count_rows), test_restaurants.py, test_orders.py, test_status_flow.py, test_eta.py, test_schema.py, test_tracking_placement.py, test_order_coordinates.py, test_status_transitions.py, test_eta_updates.py, test_tracking_endpoint.py, test_simulate_driver.py
+tests/                conftest.py (temp DB + fixed clock per test, count_rows), test_restaurants.py, test_orders.py, test_status_flow.py, test_eta.py, test_schema.py, test_tracking_placement.py, test_order_coordinates.py, test_status_transitions.py, test_eta_updates.py, test_tracking_endpoint.py, test_simulate_driver.py, test_page.py
 AI_LOG.md             AI usage log (8+ entries, Appendix B template)
 README.md             how to run the app and the tests; endpoint and error reference
 CLAUDE.md             this file: my AI rules file. It is the project's AGENTS.md; no separate AGENTS.md
@@ -181,7 +182,7 @@ My optional mode for understanding the code as it's built, which directly prepar
 - Project setup: this `CLAUDE.md`, `.claude/` (skills `spec`, `walkthrough`, `quiz`, `ailog`; output style `learn`; `settings.local.json`), `docs/learning/profile.md` + `log.md`. Ported and adapted from `ExternalReferences/.claude` (setup reference only).
 - Environment: `.venv` (Python 3.11.0) with the approved dependencies, `requirements.txt` (pinned), `pyproject.toml`, `.gitignore` (prepared for later; review before the first commit).
 - **Baseline** (Appendix C, AI-generated): `src/`, `tests/`, `README.md`. Verified: 18 tests pass, `ruff check` and `ruff format --check` clean, two mutation checks caught (line total `*` → `+`; menu lookup ignoring the restaurant), live uvicorn smoke run of all five endpoints plus a 404.
-- `AI_LOG.md`: entries 1–2 (setup), 3 (baseline), 4 (candidate user stories), 5 (`CLAUDE.md` update for the `docs/` move), 6 (Mermaid guide), 7 (Markdown formatting of requirements/design), 8 (`/spec` + `tasks.md`), 9 (Slice 1), 10 (Slice 2), 11 (Slice 3), 12 (Slice 4), 13 (Slice 5), 14 (Slice 6), 15 (Slice 7), 16 (verification guide), 17 (Slice 8), 18 (Slice 9), 19 (After Slice 9), 20 (front-end spec review). My `TODO(me)` fields are filled in for 10, 11, 15 and 16; still open in 1–9, 12–14 and 17–20.
+- `AI_LOG.md`: entries 1–2 (setup), 3 (baseline), 4 (candidate user stories), 5 (`CLAUDE.md` update for the `docs/` move), 6 (Mermaid guide), 7 (Markdown formatting of requirements/design), 8 (`/spec` + `tasks.md`), 9 (Slice 1), 10 (Slice 2), 11 (Slice 3), 12 (Slice 4), 13 (Slice 5), 14 (Slice 6), 15 (Slice 7), 16 (verification guide), 17 (Slice 8), 18 (Slice 9), 19 (After Slice 9), 20 (front-end spec review), 21 (Slice 10). My `TODO(me)` fields are filled in for 10, 11, 15 and 16; still open in 1–9, 12–14 and 17–21.
 - `docs/requirements.md` and `docs/design.md` (mine; Markdown formatting by AI, entry 7). `docs/tasks.md` (9 slices, AI-drafted from them, entry 8).
 - `docs/UserStories_Candidates.md`: 16 AI-drafted candidate user stories (US-1…US-16), out-of-scope candidates, and one EARS example, as input for my spec (`AI_LOG.md` entry 4).
 
@@ -213,7 +214,9 @@ My optional mode for understanding the code as it's built, which directly prepar
 
 **After Slice 9 done, committed (2026-10-30):** (1) clean-clone regression with the README commands: fresh venv (3.11.0), `pip install` from PyPI, 171 passed, ruff clean, app + simulator OK; (2) traceability: all 23 criteria (TRK-01..24, no TRK-19) cited by test names in the listed files, no `datetime.now` outside `src/clock.py`; `tasks.md` table gained TRK-03 → Slice 7 / `test_eta_updates.py` and the named TRK-18 test; (3) `design.md` diagrams synced: component diagram (simulator arrows go to the right routes; simulator imports `next_status`) and sequence diagram (`distance_km` step). `docs/verification.md` made clean-checkout ready (Python 3.11 check, commit table, Part B final checks) and run end to end in a fresh clone: 44 non-live checks and every live check matched. README intro and Python note fixed. `AI_LOG.md` entry 19.
 
-**Decided (2026-10-30), stretch goal:** a simple front-end page (PDF stretch option). Not started; earns credit only if verified and documented like the core feature.
+**Decided (2026-10-30), stretch goal:** a simple front-end page (PDF stretch option); earns credit only if verified and documented like the core feature. Spec `docs/requirements_frontend.md` + `docs/design_frontend.md` (TRK-25..48, ADR-002), finalized by me.
+
+**Slice 10 done, committed as built (2026-10-31):** `src/static/index.html`, `src/routes/pages.py` (`GET /`, `FileResponse`, out of `/docs`), `src/app.py`; `tests/test_page.py` (6: the 4 designed tests + 2 page ↔ API contract tests). 177 tests pass, ruff clean; 5 automated mutations caught. V-01..V-15 and the manual polling mutation pre-checked by the AI in headless Chrome 156 via the DevTools protocol (29/29; throwaway harness, nothing installed); my own browser record in `docs/verification.md` is still to do. Docs: `tasks.md` (Slice 10 + TRK-25..48 traceability), `verification.md` (Slice 10, counts, B2), README, planned edits to `requirements.md` and `design.md`; `design_frontend.md` gained the `tracking-order` id, the 2 contract tests, and corrected V-05/V-06/V-07/V-14 wording. Front-end spec committed separately (`1d2a280`). `AI_LOG.md` entry 21.
 
 **Decided (2026-10-30), git:** `.claude/` is committed, for transparency. The baseline goes in as its own first commit, then each slice as its own commit (Slice 1, Slice 2, …). Repo-local identity (set after `git init`, not `--global`): `user.name = Anthony Dominguez`, `user.email = adomin10@nyit.edu` (verified primary email on GitHub account `adomin10`; pushes use that login).
 
@@ -222,7 +225,7 @@ My optional mode for understanding the code as it's built, which directly prepar
 
 **Next**
 1. Review the baseline and fill in my `AI_LOG.md` fields for entries 1–5.
-2. Stretch goal (front-end page): my decisions on the review notes are applied (2026-10-30: header `#C62828`, error text `#FF0000`, `formatTime` trims to ms, `url(//` in `test_trk27`, inline `data:,` icon, items 1-3 in the criteria text); the two docs are committed (finalized spec); build as Slice 10 when I say go.
+2. Slice 11: my page changes of 2026-10-31 (no coordinate boxes; Order Information panel with subtotal and total rounded to the nearest 5 cents; tracking moved to Section 4 without "not reached yet"; order-number lookup box in the header). Then my browser record for Slices 10-11 in `docs/verification.md`.
 
 ## Requirements (every change must)
 

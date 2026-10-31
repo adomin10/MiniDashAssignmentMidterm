@@ -5,7 +5,7 @@
 ## Overview
 
 - Live Order Tracking is to let a customer follow a MiniDash order from the moment it is placed to the moment it is delivered. The customer can see the current status of the order, every status the order has been through and when, and an estimated arrival time that updates as the order moves along.
-- This feature is built on top of the MiniDash baseline (Python, FastAPI, SQLite, layered routes / services / repository) and its five existing endpoints. It adds one new endpoint, changes the behavior of one existing endpoint, and adds small optional fields to two others. Nothing else in the baseline is to be changed.
+- This feature is built on top of the MiniDash baseline (Python, FastAPI, SQLite, layered routes / services / repository) and its five existing endpoints. It adds one new endpoint, changes the behavior of one existing endpoint, and adds small optional fields to two others. Nothing else in the baseline is to be changed. (The stretch-goal front-end page later adds `GET /`, which serves the page; see [requirements_frontend.md](requirements_frontend.md).)
 - Live updates are provided by polling. The reasoning behind that choice is recorded in ADR-001 in [design.md](design.md).
 - A small script is to be provided that simulates a driver advancing an order through the status flow, for testing and for the demo.
 
@@ -158,7 +158,7 @@ All new errors use the baseline's body shape, the same as every existing endpoin
 The following are **NOT** part of this feature and are not to be built, even partially:
 
 - Server-sent events, WebSockets, and long polling. Live updates are polling only (see ADR-001).
-- Any front-end page or UI. The tracking endpoint is the customer-facing surface. Being done later as an optional stretch goal (maybe).
+- Any front-end page or UI, as part of this core feature. The tracking endpoint is the customer-facing surface. A front-end page was later added as the optional stretch goal; see [requirements_frontend.md](requirements_frontend.md).
 - Authentication and authorization. The baseline has none, so anyone can call `PATCH /orders/{id}/status` or read any order's tracking. Locking that down is a separate feature.
 - A separate customer cancel endpoint. Cancelling goes through the existing `PATCH /orders/{id}/status` with `CANCELLED`.
 - Refunds, payments, or anything that happens to money when an order is cancelled.

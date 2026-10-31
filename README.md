@@ -22,7 +22,7 @@ python -m venv .venv
 .venv\Scripts\python -m uvicorn src.main:app --reload
 ```
 
-The API listens on http://127.0.0.1:8000; interactive docs are at http://127.0.0.1:8000/docs.
+The API listens on http://127.0.0.1:8000; interactive docs are at http://127.0.0.1:8000/docs. The front-end page is at http://127.0.0.1:8000/ (see [Front-end page](#front-end-page)).
 
 On first start the app creates `minidash.db` in the current folder and seeds five restaurants. Set `MINIDASH_DB` to use a different file. Delete the file to start over.
 
@@ -47,6 +47,7 @@ To check each feature slice by hand (expected values, a mutation to try, and a l
 | GET | `/orders/{id}` | One order with its items, totals, status, and estimated arrival time | 200 |
 | PATCH | `/orders/{id}/status` | Move the order to its next status (the status flow below); returns the updated order | 200 |
 | GET | `/orders/{id}/tracking` | Live tracking: current status, ETA, every status change so far, and when to ask again | 200 |
+| GET | `/` | The front-end page (HTML). Not part of the API, so it is not listed in `/docs` | 200 |
 
 **Place an order**
 
@@ -136,13 +137,33 @@ It reads the order from `GET /orders/{id}/tracking`, then sends one `PATCH` per 
 | 422 | `INVALID_COORDINATES` | Only one of `delivery_lat` / `delivery_lng` was sent, or one is out of range (including `NaN` / `Infinity`) |
 | 422 | `VALIDATION_ERROR` | The body or a path parameter has the wrong shape or is out of range (`details` lists the problems) |
 
+## Front-end page
+
+A single page (`src/static/index.html`, plain HTML and JavaScript, nothing to install) that runs the whole feature in a browser. It is served by the app itself, so open it **from the running app**, not from disk:
+
+1. Start the app: `.venv\Scripts\python -m uvicorn src.main:app`
+2. Open http://127.0.0.1:8000/ in a browser.
+3. Pick a restaurant, set quantities, enter an address (coordinates are optional), and press **Place order**. The tracking panel starts right away and refreshes every 5 seconds on its own.
+4. Move the order along from a second terminal, with the number shown as "Order #N":
+
+   ```powershell
+   .venv\Scripts\python -m scripts.simulate_driver N --delay 6
+   ```
+
+   Each new status shows up on the page within about 5 seconds; at `DELIVERED` the page shows **Delivered** and stops polling.
+
+The page only calls the existing API (`GET /restaurants`, `GET /restaurants/{id}/menu`, `POST /orders`, `GET /orders/{id}/tracking`); it never changes an order's status.
+
+**Testing limit, stated plainly:** pytest does not run the page's JavaScript, and Ruff does not check HTML or JavaScript. `tests/test_page.py` checks that the page is served, that the API's paths are unchanged, two source rules (no outside resources, no HTML written from data), and the contract between the page's script and the API (the endpoints it calls exist; the fields it reads are in the responses). The page's behavior in the browser is checked by hand, with the steps in `docs/verification.md` (Slice 10).
+
 ## Project layout
 
 ```
 src/
   main.py            uvicorn entry point
   app.py             create_app(db_path, clock): wires the routers, error handlers, and DB
-  routes/            HTTP layer: request parsing, response models, error-to-HTTP mapping
+  routes/            HTTP layer: request parsing, response models, error-to-HTTP mapping; pages.py serves the page
+  static/index.html  the front-end page
   services/          business rules
   repository/        all SQL (parameterized)
   models.py          request/response models and OrderStatus

@@ -53,6 +53,32 @@
 | TRK-22 | 9 | `test_simulate_driver.py` |
 | TRK-23 | 9 | `test_simulate_driver.py` |
 | TRK-24 | 9 | `test_simulate_driver.py` |
+| TRK-25 | 10 | `test_page.py` |
+| TRK-26 | 10 | `test_page.py` (+ the whole existing suite, unchanged) |
+| TRK-27 | 10 | `test_page.py`; manual V-01 |
+| TRK-28 | 10 | `test_page.py` (page ↔ API fields); manual V-01 |
+| TRK-29 | 10 | `test_page.py` (page ↔ API fields); manual V-02 |
+| TRK-30 | 10 | manual V-04 |
+| TRK-31 | 10 | manual V-03 |
+| TRK-32 | 10 | manual V-04, V-06 |
+| TRK-33 | 10 | manual V-10 |
+| TRK-34 | 10 | `test_page.py` (page ↔ API fields); manual V-04 |
+| TRK-35 | 10 | `test_page.py` (page ↔ API fields); manual V-04 |
+| TRK-36 | 10 | manual V-04, V-05 |
+| TRK-37 | 10 | manual V-08 |
+| TRK-38 | 10 | manual V-04, V-05 |
+| TRK-39 | 10 | manual V-05, V-08 |
+| TRK-40 | 10 | manual V-05 |
+| TRK-41 | 10 | manual V-05, V-08 |
+| TRK-42 | 10 | manual V-09 |
+| TRK-43 | 10 | manual V-13 |
+| TRK-44 | 10 | manual V-11 |
+| TRK-45 | 10 | manual V-06, V-07 |
+| TRK-46 | 10 | manual V-14 |
+| TRK-47 | 10 | `test_page.py`; manual V-12 |
+| TRK-48 | 10 | manual V-15 |
+
+> **Note:** TRK-25 to TRK-48 are the front-end page ([requirements_frontend.md](requirements_frontend.md)). Checks named V-xx are the manual steps in [verification.md](verification.md), Slice 10; pytest cannot run the page's JavaScript.
 
 ## Slices
 
@@ -219,6 +245,28 @@
   - `test_trk24_never_sends_cancelled`: every PATCH body sent is checked.
 - **Mutation check:** make the loop skip the delay, or exit 0 on error; a test must fail.
 - **Done when:** a live run against uvicorn (`python -m scripts.simulate_driver <id> --delay 1`) moves a real order to `DELIVERED`, and the full suite passes.
+
+### Slice 10: Front-end page (stretch goal)
+
+- **Goal:** One customer-facing page, served at `GET /`, that runs the whole Track C flow through the existing API: pick a restaurant, build and place an order, and watch it move with a live ETA. Spec: [requirements_frontend.md](requirements_frontend.md) and [design_frontend.md](design_frontend.md) (ADR-002).
+- **Criteria:** TRK-25 to TRK-48 (TRK-25, 26, 27, 47 automated; the rest manual, V-01 to V-15).
+- **Files:**
+  - NEW `src/static/index.html`: the page (markup, one style block, one script block; plain JavaScript, no framework, no outside resources).
+  - NEW `src/routes/pages.py`: `GET /` returning the file with `FileResponse`, `include_in_schema=False`.
+  - MODIFIED `src/app.py`: includes the pages router.
+  - NEW `tests/test_page.py`.
+  - MODIFIED `docs/verification.md` (Slice 10 section, commit table, counts), `README.md`, and the two doc-only edits planned in design_frontend.md (`requirements.md` Out of Scope and Overview, `design.md` "Customer client" label).
+- **Tests** (`tests/test_page.py`):
+  - `test_trk25_root_serves_html_page`: `200`, `text/html`, and every element id from design_frontend.md.
+  - `test_trk26_api_schema_unchanged`: the six API paths, written out by hand; `/` is not one.
+  - `test_trk27_page_has_no_absolute_urls`: no `http://`, `https://`, `src="//`, `href="//` or `url(//` in the page.
+  - `test_trk47_page_never_writes_html`: no `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write` or `eval(`.
+  - **Page ↔ API contract** (added because the page is a separate client of the core API):
+    - `test_trk26_trk27_page_calls_only_existing_api_endpoints`: the `api(...)` calls in the page's script are exactly the four allowed calls (never `PATCH`), and each is a real route with that method.
+    - `test_trk28_trk29_trk34_trk35_api_returns_every_field_the_page_reads`: every field the page reads is in the real API responses, and the page's script reads each one.
+- **Manual checks:** V-01 to V-15 (design_frontend.md, Testing Approach; steps in verification.md, Slice 10), recorded with the date, browser and version, and pass / fail.
+- **Mutation checks:** point `GET /` at a missing file (`test_trk25` fails); add an `innerHTML` line (`test_trk47` fails); remove `include_in_schema=False` (`test_trk26` fails); make the page post to `/order` or read a renamed field (a contract test fails); manual: make polling always schedule the next request and re-run V-05 (requests continue after `DELIVERED`).
+- **Done when:** the full suite and ruff pass, every V-xx check passes in one named browser, and the README states plainly that the page's JavaScript is checked by hand, not by pytest.
 
 ## After Slice 9
 

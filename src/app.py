@@ -6,7 +6,7 @@ from fastapi import FastAPI
 
 from src.clock import Clock, utc_now
 from src.db import init_db
-from src.routes import orders, restaurants, tracking
+from src.routes import orders, pages, restaurants, tracking
 from src.routes.error_handlers import register_error_handlers
 
 DEFAULT_DB_PATH = "minidash.db"
@@ -23,4 +23,5 @@ def create_app(db_path: str | None = None, clock: Clock = utc_now) -> FastAPI:
     app.include_router(restaurants.router)
     app.include_router(orders.router)
     app.include_router(tracking.router)
+    app.include_router(pages.router)
     return app
