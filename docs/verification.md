@@ -65,7 +65,8 @@ git switch main                   # come back to the latest version
 | `82c08b2` | Final checks: clean-checkout regression, traceability, design.md diagrams | 171 |
 | `1d2a280` | Front-end page spec: `requirements_frontend.md`, `design_frontend.md` | 171 |
 | `aa49789` | Slice 10: front-end page | 177 |
-| (Slice 11 commit) | Slice 11: front-end page changes (Order Information, lookup, no coordinates) | 178 |
+| `9f8db68` | Slice 11: front-end page changes (Order Information, lookup, no coordinates) | 178 |
+| (`run.bat` commit) | `run.bat`: Windows quick start (no code or test change) | 178 |
 
 > **Note:** `ruff format --check` reports `docs/design.md` at commits `2520408` and `9d78fd6`. That is real history: commit `a4e6e41` excludes `docs/` from ruff.
 

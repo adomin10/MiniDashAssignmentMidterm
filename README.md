@@ -26,6 +26,8 @@ The API listens on http://127.0.0.1:8000; interactive docs are at http://127.0.0
 
 On first start the app creates `minidash.db` in the current folder and seeds five restaurants. Set `MINIDASH_DB` to use a different file. Delete the file to start over.
 
+**Quick start (Windows):** `run.bat` does the above in one step: it starts the app with `--reload` on `minidash.db` and opens the page in the browser. `run.bat fresh` deletes the database first (five restaurants, no orders). Double-click it, or in PowerShell type `.un.bat` (PowerShell does not run files from the current folder by bare name). Stop the server with Ctrl+C.
+
 ## Run the tests and the linter
 
 ```powershell
@@ -176,6 +178,7 @@ scripts/             simulate_driver.py: driver simulator (talks to the API over
 tests/               pytest suite
 docs/                requirements, design, tasks (feature track)
 AI_LOG.md            AI usage log
+run.bat              Windows quick start: run the app and open the page (`run.bat fresh` starts from an empty database)
 CLAUDE.md            AI assistant rules file
 ```
 

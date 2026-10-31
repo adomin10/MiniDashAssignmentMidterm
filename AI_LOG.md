@@ -331,3 +331,18 @@ One entry per significant AI interaction, using the Appendix B template from the
 | What I verified | Full suite: 178 passed. The 7 test_page.py tests passed. Steps not yet reached show only [ ] and the name. Lookup: a valid number switched Sections 3 and 4. Empty, abc and 999 each showed the right message and left the page unchanged.|
 | What I changed and why | Answered the AI’s four questions before it built anything: nearest 5¢, since “round up by default” never applies to whole cents; show both the exact subtotal and the rounded total, display only; stack the panels; commit Slice 10 first. Separate run.bat file generated for rapid testing and iteration. |
 | Outcome | Slice 11 complete and checked by hand. The page drops coordinates, shows an itemized bill rounded to the nearest 5¢ for display, adds an order lookup, and leaves the server untouched. |
+
+---
+
+### Entry 23
+
+| Field | Entry |
+|---|---|
+| Entry # / date | 23 / Oct 31, 2026, ~1:10 am |
+| Tool, model, mode | Claude Code (VS Code extension), Claude Opus 5.5 (`claude-opus-5-5`), agent mode with auto permissions |
+| Slice | Tooling (not a tasks.md slice): `run.bat` quick start |
+| Prompt (verbatim or summarized) | Verbatim: "Can a .bat file be created for rapid program startup for rapid testing and iteration?" Then: "Slice 11 has been verified and run. Commit its changes and create a new commit for the run.bat as recommended and then commit it as well." |
+| What the AI produced | `run.bat` in the project root, with Windows line endings. It moves to its own folder, checks that `.venv` exists (if not, it prints the README setup commands and exits 1), sets `MINIDASH_DB=minidash.db` only inside the script (`setlocal`), deletes the database first when given `fresh`, opens `http://127.0.0.1:8000/` after a 3-second wait via a background PowerShell `Start-Process`, and runs `uvicorn src.main:app --reload`. README "Quick start" note, including that PowerShell needs `.\run.bat`. **Testing, stated honestly:** a copy without the browser line, run in a scratch clone, started uvicorn and answered the API, and no `MINIDASH_DB` leaked into the calling terminal. Its first test attempt failed for test reasons: `cmd` could not find the file by bare name in this environment (`NoDefaultCurrentDirectoryInExePath=1`), and the scratch clone predated the page. Its follow-up run (stop, restart with the same database, restart with `fresh`) was **blocked by the permission system** and was not done. One test server it had started stayed on port 8000; it identified it as its own from the parent process, did not work around the block, and asked me to stop it. Before this commit it checked that port 8000 was free. Also committed Slice 11 (`9f8db68`) at my request. |
+| What I verified | TODO(me) |
+| What I changed and why | TODO(me) |
+| Outcome | TODO(me) |

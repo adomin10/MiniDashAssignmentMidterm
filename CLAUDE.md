@@ -81,6 +81,7 @@ src/
 scripts/              simulate_driver.py: driver simulator, HTTP only (Slice 9)
 tests/                conftest.py (temp DB + fixed clock per test, count_rows), test_restaurants.py, test_orders.py, test_status_flow.py, test_eta.py, test_schema.py, test_tracking_placement.py, test_order_coordinates.py, test_status_transitions.py, test_eta_updates.py, test_tracking_endpoint.py, test_simulate_driver.py, test_page.py
 AI_LOG.md             AI usage log (8+ entries, Appendix B template)
+run.bat               Windows quick start: uvicorn --reload on minidash.db + opens the page; `run.bat fresh` deletes the DB first (entry 23)
 README.md             how to run the app and the tests; endpoint and error reference
 CLAUDE.md             this file: my AI rules file. It is the project's AGENTS.md; no separate AGENTS.md
 pyproject.toml        pytest + ruff settings
@@ -227,7 +228,7 @@ My optional mode for understanding the code as it's built, which directly prepar
 
 **Next**
 1. Review the baseline and fill in my `AI_LOG.md` fields for entries 1–5.
-2. My browser record for Slices 10-11 in `docs/verification.md` (V-01 to V-20).
+2. My browser record for Slices 10-11 in `docs/verification.md` (V-01 to V-20). `run.bat` (committed 2026-10-31): its restart and `fresh` paths are still to be checked by me (the AI's test of them was blocked).
 
 ## Requirements (every change must)
 
