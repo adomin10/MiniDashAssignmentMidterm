@@ -218,11 +218,26 @@ One entry per significant AI interaction, using the Appendix B template from the
 
 | Field | Entry |
 |---|---|
-| Entry # / date | 15 / Oct 30, 2026, ~9:05 pm |
+| Entry # / date | 15 / Oct 30, 2026, ~9:00 pm |
 | Tool, model, mode | Claude Code (VS Code extension), Claude Opus 5.5 (`claude-opus-5-5`), agent mode with auto permissions |
 | Slice | Slice 7: ETA recomputed on every status change |
 | Prompt (verbatim or summarized) | Verbatim: "Verified. Slice 6 accepted for commit. New objective to follow: Primary Objective: Begin development of "Slice 7: ETA recomputed on every status change." Output step-by-step instructions for manual verification as necessary." (The same message also asked for per-slice manual verification instructions; that work is logged in entry 16.) |
 | What the AI produced | First it committed Slice 6 (`cb1443f`). For Slice 7: `change_status` now computes the distance and `compute_eta` for the new status at the change time, and passes the ETA (null for a final status) to `update_status_if`, which writes it to `order_tracking` only after the conditional status update hit 1 row, inside the same transaction. `get_order_for_tracking` now reads status, prep time, restaurant location and delivery coordinates in one query. It updated the Slice 6 race test's fake read so it keeps those new fields. README: an ETA-per-status table. New `tests/test_eta_updates.py` (6 tests: design.md's worked example exactly, using a delivery point 0.036° north of restaurant 1 = 4.00 km, with the distance worked out by hand; cancel clears the ETA; three rejected changes keep the stored ETA after the clock has moved; a failed history write keeps the ETA). Three mutation checks were all caught. |
-| What I verified | TODO(me) |
-| What I changed and why | TODO(me) |
-| Outcome | TODO(me) |
+| What I verified | Full suite: 149 passed. The 6 Slice 7 tests passed, and ruff check and format were clean. Compared the worked-example test with the table in design.md (12:32 → 12:37 → 12:42 → 12:43 → null). Checked the distance by hand: 0.036° north = 4.003 km → 12 min of travel. Set PICKUP_WAIT_MINUTES to 0 myself: 1 failed, 5 passed, and 149 passed again after reverting. Live check: ETAs of 32, 32, 17 and 12 min, then null on DELIVERED. A rejected change returned 409 and kept the ETA. Cancel cleared it. |
+| What I changed and why | None. |
+| Outcome | Slice 7 complete and checked by hand. Every allowed status change recomputes the ETA in the same transaction, final statuses clear it, and rejected changes leave it alone. |
+
+---
+
+### Entry 16
+
+| Field | Entry |
+|---|---|
+| Entry # / date | 16 / Oct 30, 2026, ~9:25 pm |
+| Tool, model, mode | Claude Code (VS Code extension), Claude Opus 5.5 (`claude-opus-5-5`), agent mode with auto permissions |
+| Slice | Project-wide: manual verification guide (not a tasks.md slice) |
+| Prompt (verbatim or summarized) | Verbatim: "New amendment for overall project: Manual step-by-step instructions are to be generated for manual verifications for each slice, allowing external developers or reviewers to verify and validate the program independently with ease." |
+| What the AI produced | `docs/verification.md`. Part A covers setup from a fresh clone, a table of every commit with its test count, how to check a slice at its own commit, PowerShell helpers for live checks, a database inspection snippet, and how to run and undo a mutation. Then one section per slice (1–7): what it delivers, the test command and count, values to recompute by hand, one mutation with the exact edit and expected failures, a live check, and when it passes. Before handing it over, it ran every documented mutation on a copy of the project (all 7 matched) and every live-check block extracted from the Markdown exactly as written against a fresh server. That found and fixed one real defect in its own guide: the Slice 3 snippet printed `sqlite3.Row` objects instead of values. It also linked the guide from the README and added a standing rule to `CLAUDE.md`: each slice adds its section in the same commit. |
+| What I verified | Read docs/verification.md in preview as a reviewer would. Ran the guide’s A4 setup and the Slice 7 live check exactly as written, and all outputs matched. |
+| What I changed and why | No changes. |
+| Outcome | The project has a guide that lets reviewers verify every slice independently. |

@@ -56,6 +56,7 @@ docs/                 SUBMITTED, all of it: the professor sees every file used t
   requirements.md     mine: user stories, EARS criteria TRK-01..TRK-24 (no TRK-19), error codes, out of scope
   design.md           mine: components, interfaces, data changes, ETA model, Mermaid diagrams, ADR-001 (polling)
   tasks.md            9 ordered slices with tests + traceability; decisions D1-D6 (AI-drafted, entry 8)
+  verification.md     manual verification guide for reviewers: setup, then one section per slice (AI-written, entry 16)
   SpecTemplate_TrackC.md            /spec filled template for the tasks.md plan
   MiniDash Assignment Midterm.pdf   the assignment (primary baseline document). Never modify it.
   ProjectSetupSpecs.txt             my setup specs
@@ -178,7 +179,7 @@ My optional mode for understanding the code as it's built, which directly prepar
 - Project setup: this `CLAUDE.md`, `.claude/` (skills `spec`, `walkthrough`, `quiz`, `ailog`; output style `learn`; `settings.local.json`), `docs/learning/profile.md` + `log.md`. Ported and adapted from `ExternalReferences/.claude` (setup reference only).
 - Environment: `.venv` (Python 3.11.0) with the approved dependencies, `requirements.txt` (pinned), `pyproject.toml`, `.gitignore` (prepared for later; review before the first commit).
 - **Baseline** (Appendix C, AI-generated): `src/`, `tests/`, `README.md`. Verified: 18 tests pass, `ruff check` and `ruff format --check` clean, two mutation checks caught (line total `*` → `+`; menu lookup ignoring the restaurant), live uvicorn smoke run of all five endpoints plus a 404.
-- `AI_LOG.md`: entries 1–2 (setup), 3 (baseline), 4 (candidate user stories), 5 (`CLAUDE.md` update for the `docs/` move), 6 (Mermaid guide), 7 (Markdown formatting of requirements/design), 8 (`/spec` + `tasks.md`), 9 (Slice 1), 10 (Slice 2), 11 (Slice 3), 12 (Slice 4), 13 (Slice 5), 14 (Slice 6), 15 (Slice 7). My `TODO(me)` fields are filled in for 10 and 11; still open in 1–9 and 12–15.
+- `AI_LOG.md`: entries 1–2 (setup), 3 (baseline), 4 (candidate user stories), 5 (`CLAUDE.md` update for the `docs/` move), 6 (Mermaid guide), 7 (Markdown formatting of requirements/design), 8 (`/spec` + `tasks.md`), 9 (Slice 1), 10 (Slice 2), 11 (Slice 3), 12 (Slice 4), 13 (Slice 5), 14 (Slice 6), 15 (Slice 7), 16 (verification guide). My `TODO(me)` fields are filled in for 10 and 11; still open in 1–9 and 12–16.
 - `docs/requirements.md` and `docs/design.md` (mine; Markdown formatting by AI, entry 7). `docs/tasks.md` (9 slices, AI-drafted from them, entry 8).
 - `docs/UserStories_Candidates.md`: 16 AI-drafted candidate user stories (US-1…US-16), out-of-scope candidates, and one EARS example, as input for my spec (`AI_LOG.md` entry 4).
 
@@ -199,6 +200,8 @@ My optional mode for understanding the code as it's built, which directly prepar
 **Slice 6 done, committed (2026-10-30):** `PATCH /orders/{id}/status` now goes through `services/tracking.change_status` (API contract change, planned in design.md): `UNKNOWN_STATUS` 422 → `ORDER_NOT_FOUND` 404 → `CANCEL_NOT_ALLOWED` / `INVALID_TRANSITION` 409 (new `ConflictError` handler); a valid change does a conditional update (`WHERE id = ? AND status = ?`, TRK-07) plus a history row in one transaction. Baseline `update_status` removed from services and repository. `tests/test_status_transitions.py` (25 tests). 143 tests pass, ruff clean, four mutation checks caught. The ETA is still not recomputed on a change (Slice 7). `AI_LOG.md` entry 14.
 
 **Slice 7 done, committed (2026-10-30):** every applied status change recomputes the ETA (`compute_eta` for the new status, at the change time) and stores it in the same transaction; `DELIVERED` / `CANCELLED` store null; a rejected change keeps the stored ETA. `get_order_for_tracking` now also reads prep time, restaurant location and delivery coordinates; `update_status_if` writes the ETA only when the status update hit 1 row. `tests/test_eta_updates.py` (6 tests, including design.md's worked example exactly). 149 tests pass, ruff clean, three mutation checks caught. `AI_LOG.md` entry 15.
+
+**Verification guide done, committed (2026-10-30):** `docs/verification.md` (Part A setup and tools; Slices 1–7), linked from the README. Every mutation and live check in it was run as written. `AI_LOG.md` entry 16.
 
 **Not started:** Slices 8–9.
 
@@ -253,6 +256,7 @@ My optional mode for understanding the code as it's built, which directly prepar
 - **Unit-test** services on their own; **integration-test** the HTTP → service → repository → SQLite path for each endpoint.
 - **Errors:** invalid input and invalid state return the right status and error code and leave the DB unchanged (assert that).
 - **Regressions:** run the full suite (baseline + feature), the linter, and a quick app smoke run, not just the new tests. The suite must pass from a clean checkout using the README's commands.
+- **Manual verification guide** (my rule, 2026-10-30): every slice adds its section to `docs/verification.md` in the same commit, so external developers or reviewers can verify it on their own: what it delivers, the test command and count, values to recompute by hand, one mutation with the exact edit and expected failures, a live check where there is behavior to see, and when it passes. Every expected value in it is measured against the code before it is written down, and the commit table and test counts in Part A are kept current. Each task report also ends with step-by-step verification instructions for me.
 
 ## When you finish a task, report
 

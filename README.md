@@ -35,6 +35,8 @@ On first start the app creates `minidash.db` in the current folder and seeds fiv
 
 Each test gets its own temporary database and a fixed clock, so the tests never touch `minidash.db` and don't depend on the current time.
 
+To check each feature slice by hand (expected values, a mutation to try, and a live check), follow [docs/verification.md](docs/verification.md).
+
 ## Endpoints
 
 | Method | Path | Purpose | Success |
