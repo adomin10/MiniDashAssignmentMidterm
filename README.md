@@ -108,6 +108,16 @@ GET /orders/1/tracking
 
 `history` is oldest first (changes with the same time are listed in the order they were made), and its first entry is always `PLACED`. Clients poll this endpoint for live updates: `poll_after_seconds` is `5` while the order is active, and `null` once it is `DELIVERED` or `CANCELLED`, meaning stop polling (see ADR-001 in `docs/design.md` for why polling was chosen). An unknown order is `404 ORDER_NOT_FOUND`.
 
+**Simulate a driver**
+
+`scripts/simulate_driver.py` moves one order forward to `DELIVERED` through the API, the way a restaurant and driver would. With the app running, in a second terminal:
+
+```powershell
+.venv\Scripts\python -m scripts.simulate_driver 1 --delay 1
+```
+
+It reads the order from `GET /orders/{id}/tracking`, then sends one `PATCH` per step (`PREPARING`, `READY`, `PICKED_UP`, `DELIVERED`), waiting `--delay` seconds (default 2) before each one and printing each new status and ETA. It never sends `CANCELLED`. If the order is already `DELIVERED` or `CANCELLED`, it says so and exits with code 0. If the API returns an error (for example, another tool moved the order first) or can't be reached, it prints the error and exits with code 1. `--base-url` points it at another server (default `http://127.0.0.1:8000`).
+
 **Errors** always have this shape:
 
 ```json
@@ -140,6 +150,7 @@ src/
   clock.py           injectable clock
   db.py, schema.sql  connection setup and schema
   seed.py            the five seeded restaurants and their menus
+scripts/             simulate_driver.py: driver simulator (talks to the API over HTTP only)
 tests/               pytest suite
 docs/                requirements, design, tasks (feature track)
 AI_LOG.md            AI usage log

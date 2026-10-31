@@ -256,3 +256,18 @@ One entry per significant AI interaction, using the Appendix B template from the
 | What I verified | Full suite: 160 passed. The 11 Slice 8 tests passed, and ruff check and format were clean. Ran the guide’s Slice 8 live check as written: PLACED with 1 entry and poll_after_seconds 5, then 2 entries after PREPARING with PLACED first, then null ETA, 5 entries and null poll hint after DELIVERED. Order 999 returned 404 ORDER_NOT_FOUND. Changed the history order to ORDER BY id DESC myself: 4 failed, 7 passed, and 160 passed again after reverting. |
 | What I changed and why | None. |
 | Outcome | Slice 8 complete and checked by hand. GET /orders/{id}/tracking returns status, ETA, history oldest first, and a poll hint that turns null once the order is final. |
+
+---
+
+### Entry 18
+
+| Field | Entry |
+|---|---|
+| Entry # / date | 18 / Oct 30, 2026, ~9:55 pm |
+| Tool, model, mode | Claude Code (VS Code extension), Claude Opus 5.5 (`claude-opus-5-5`), agent mode with auto permissions |
+| Slice | Slice 9: Driver simulator script |
+| Prompt (verbatim or summarized) | Verbatim: "Verified. Slice 8 commit accepted for commit. New objective to follow. Primary Objective: Begin Development of "Slice 9: Driver simulator script." Output step-by-step instructions for manual verification as necessary. "verification.md" is also to be updated accordingly. After this step, prep for the steps listed in "tasks.md" under "After Slice 9." Do not commence with them yet." |
+| What the AI produced | First it committed Slice 8 (`095111d`). For Slice 9: `scripts/simulate_driver.py` (standard library only: `argparse`, `urllib.request`, `json`). `run` reads the tracking endpoint, then for each `next_status()` step sleeps `--delay` and sends a `PATCH`, printing status and ETA. It stops with exit code 1 and the error code on stderr if the API returns an error, exits 0 with "nothing to advance" for a final order, and never sends `CANCELLED`. `http_sender` wraps urllib and turns HTTP errors back into their JSON body. `main` handles arguments, rejects a negative delay, and reports an unreachable API with exit code 1 (tasks.md A5). `send` and `sleep` are injectable (A4). Also an empty `scripts/__init__.py` to match `src/`, and the README "Simulate a driver" section. New `tests/test_simulate_driver.py` (11 tests against the real app through `TestClient` with a recording fake sleep: full run with exact output and call order, start from mid-flow, another tool moving the order mid-run gives 409 and an immediate stop, unknown order, final orders send nothing, never `CANCELLED`, unreachable API, negative delay). Three mutation checks were all caught. A live run against uvicorn with `--delay 1` reached `DELIVERED` in about 5.8 s, and the final-order, unknown-order and server-down runs gave exit codes 0, 1 and 1. The Slice 9 section of `docs/verification.md` was run as written. It also prepared, but did not start, the "After Slice 9" steps. |
+| What I verified | Full suite: 171 passed. The 11 Slice 9 tests passed with no real waiting, and ruff check and format were clean. --help showed order_id, --delay (default 2) and --base-url. Live run with --delay 1: the order moved through all 5 statuses about one per second, ending with DELIVERED, ETA none, exit 0. Re-run on the delivered order: “nothing to advance”, exit 0. Unknown order: ORDER_NOT_FOUND, exit 1. Server stopped: “cannot reach the API”, exit 1. Deleted sleep(delay) myself: 2 failed, 9 passed, and 171 passed again after reverting. |
+| What I changed and why | None. |
+| Outcome | Slice 9 complete and checked by hand. The simulator moves an order forward to DELIVERED over HTTP only, never cancels, and returns the right exit codes. The guide’s Slice 9 section matches. |

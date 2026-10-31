@@ -58,7 +58,8 @@ git switch main                   # come back to the latest version
 | `cb1443f` | Slice 6: status flow enforced on `PATCH`, with history | 143 |
 | `15b56c7` | Slice 7: ETA recomputed on every status change | 149 |
 | `59800af` | This verification guide (Slices 1-7) | 149 |
-| (Slice 8 commit) | Slice 8: `GET /orders/{id}/tracking` with polling hint | 160 |
+| `095111d` | Slice 8: `GET /orders/{id}/tracking` with polling hint | 160 |
+| (Slice 9 commit) | Slice 9: driver simulator script | 171 |
 
 > **Note:** `ruff format --check` reports `docs/design.md` at commits `2520408` and `9d78fd6`. That is real history: commit `a4e6e41` excludes `docs/` from ruff.
 
@@ -473,6 +474,47 @@ In terminal 3, move the order a step at a time: `Patch-Status 2 PREPARING`, `Pat
 
 ---
 
-## Slice 9
+## Slice 9: Driver simulator script
 
-Added here when it is built.
+- **Delivers:** `scripts/simulate_driver.py`, which moves one order forward to `DELIVERED` over HTTP only (never the database). It reads the order from `GET /orders/{id}/tracking`, waits `--delay` seconds before each step, sends one `PATCH` per step, and prints each new status and ETA. It never sends `CANCELLED`. On an API error it prints the error code and exits with code 1. An order that is already `DELIVERED` or `CANCELLED` gets "nothing to advance" and exit code 0. An unreachable API gets an error message and exit code 1.
+- **Criteria:** TRK-21, TRK-22, TRK-23, TRK-24.
+- **Code:** `scripts/simulate_driver.py` (`run`, `http_sender`, `main`).
+
+**Automated check**
+
+```powershell
+.venv\Scripts\python -m pytest tests/test_simulate_driver.py -v
+```
+
+Expected: `11 passed`. The tests run the simulator against the real app through `TestClient`, with a fake `sleep` that records each delay instead of waiting, so the whole file runs in a few seconds.
+
+**Check by hand**
+
+- In `test_trk21_advances_placed_order_to_delivered`, every step happens at the fixed test clock (12:00) with no coordinates (3.0 km = 9 travel minutes). The printed ETAs are 12:29 for `PLACED` and `PREPARING` (20 prep + 9), 12:14 for `READY` (5 + 9), 12:09 for `PICKED_UP` (9), then `none`.
+- The same test's `events` list shows the order of calls: one `GET`, then `sleep` before each of the four `PATCH`es.
+- In `run`, the next status always comes from `next_status()` (Slice 1), which never returns `CANCELLED`.
+
+**Live check** (A4 server running; the simulator is a separate program, so run it in the second terminal)
+
+```powershell
+$null = Post-Order '{"restaurant_id":1,"items":[{"menu_item_id":1,"quantity":1}],"address":"x","delivery_lat":40.7518,"delivery_lng":-73.9970}'
+.venv\Scripts\python -m scripts.simulate_driver 1 --delay 1
+$LASTEXITCODE                                                # 0
+.venv\Scripts\python -m scripts.simulate_driver 1 --delay 1      # Order 1 is already DELIVERED: nothing to advance.
+$LASTEXITCODE                                                # 0
+.venv\Scripts\python -m scripts.simulate_driver 999 --delay 0    # Error ORDER_NOT_FOUND: Order 999 does not exist.
+$LASTEXITCODE                                                # 1
+```
+
+Expected for the first run: five lines, one about every second: `PLACED`, `PREPARING`, `READY`, `PICKED_UP`, each with an ETA, then `DELIVERED, ETA none`. With this 4.00 km order the ETAs are about 32, 32, 17 and 12 minutes after each line is printed. Afterwards, `Get-Tracking 1` shows the 5 history entries.
+
+Then stop the server (Ctrl + C) and run the simulator once more: `.venv\Scripts\python -m scripts.simulate_driver 1 --delay 0`. Expected: `Error: cannot reach the API at http://127.0.0.1:8000: ...`, and `$LASTEXITCODE` is `1`.
+
+**Demo tip:** run the Slice 8 polling client in one terminal and the simulator in another, with `--delay 6`. The polling client picks up each step and stops by itself at `DELIVERED`.
+
+**Mutation**
+
+- In `scripts/simulate_driver.py`, delete the line `        sleep(delay)` (the wait before each step).
+- Run `.venv\Scripts\python -m pytest tests/test_simulate_driver.py`. Expected: `2 failed`.
+
+**Passes when:** 11 tests pass, the live run reaches `DELIVERED` with exit code 0, the final-order, unknown-order and server-down runs behave as above, and the mutation is caught.
