@@ -66,8 +66,9 @@ flowchart LR
 
     Customer -->|place order| OR
     Customer -->|poll every 5s| TR
-    Sim -->|GET tracking, PATCH status<br/>over HTTP| OR
-    Sim --> TR
+    Sim -->|PATCH status<br/>over HTTP| OR
+    Sim -->|GET tracking<br/>over HTTP| TR
+    Sim -.->|imports next_status| SF
 
     OR --> OS
     OR --> TS
@@ -302,6 +303,8 @@ sequenceDiagram
     S->>F: validate_transition(7, PREPARING, READY)
     S->>C: clock()
     C-->>S: 12:25
+    S->>E: distance_km(restaurant lat/lng, delivery lat/lng)
+    E-->>S: 4.00 km
     S->>E: compute_eta(READY, 12:25, 20, 4.00)
     E-->>S: 12:42
     S->>DB: BEGIN

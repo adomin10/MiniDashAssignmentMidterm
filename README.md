@@ -2,11 +2,11 @@
 
 A small food-delivery REST API (FastAPI + SQLite). Customers browse restaurants and menus, then place and follow orders.
 
-This repository is a CSCI-665 assignment. The baseline (the five endpoints below) was generated with an AI assistant from the assignment's Appendix C prompt and reviewed before use; see `AI_LOG.md`. The feature track being added is **Track C: Live Order Tracking** (specification in `docs/`, once written).
+This repository is a CSCI-665 assignment. The baseline (the five endpoints below) was generated with an AI assistant from the assignment's Appendix C prompt and reviewed before use; see `AI_LOG.md`. The feature track added on top of it is **Track C: Live Order Tracking**: the status flow with history, the ETA, the tracking endpoint, and a driver simulator. Its specification is in `docs/` (`requirements.md`, `design.md`, `tasks.md`), and `docs/verification.md` explains how to check each part by hand.
 
 ## Requirements
 
-- Python 3.11 or newer
+- Python 3.11 or newer (developed and tested with 3.11.0). On Windows with several Pythons installed, `py -3.11 -m venv .venv` picks 3.11.
 - Windows PowerShell commands are shown; on macOS/Linux use `.venv/bin/python` instead of `.venv\Scripts\python`.
 
 ## Setup

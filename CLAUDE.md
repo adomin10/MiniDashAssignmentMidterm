@@ -180,7 +180,7 @@ My optional mode for understanding the code as it's built, which directly prepar
 - Project setup: this `CLAUDE.md`, `.claude/` (skills `spec`, `walkthrough`, `quiz`, `ailog`; output style `learn`; `settings.local.json`), `docs/learning/profile.md` + `log.md`. Ported and adapted from `ExternalReferences/.claude` (setup reference only).
 - Environment: `.venv` (Python 3.11.0) with the approved dependencies, `requirements.txt` (pinned), `pyproject.toml`, `.gitignore` (prepared for later; review before the first commit).
 - **Baseline** (Appendix C, AI-generated): `src/`, `tests/`, `README.md`. Verified: 18 tests pass, `ruff check` and `ruff format --check` clean, two mutation checks caught (line total `*` → `+`; menu lookup ignoring the restaurant), live uvicorn smoke run of all five endpoints plus a 404.
-- `AI_LOG.md`: entries 1–2 (setup), 3 (baseline), 4 (candidate user stories), 5 (`CLAUDE.md` update for the `docs/` move), 6 (Mermaid guide), 7 (Markdown formatting of requirements/design), 8 (`/spec` + `tasks.md`), 9 (Slice 1), 10 (Slice 2), 11 (Slice 3), 12 (Slice 4), 13 (Slice 5), 14 (Slice 6), 15 (Slice 7), 16 (verification guide), 17 (Slice 8), 18 (Slice 9). My `TODO(me)` fields are filled in for 10, 11, 15 and 16; still open in 1–9, 12–14, 17 and 18.
+- `AI_LOG.md`: entries 1–2 (setup), 3 (baseline), 4 (candidate user stories), 5 (`CLAUDE.md` update for the `docs/` move), 6 (Mermaid guide), 7 (Markdown formatting of requirements/design), 8 (`/spec` + `tasks.md`), 9 (Slice 1), 10 (Slice 2), 11 (Slice 3), 12 (Slice 4), 13 (Slice 5), 14 (Slice 6), 15 (Slice 7), 16 (verification guide), 17 (Slice 8), 18 (Slice 9), 19 (After Slice 9). My `TODO(me)` fields are filled in for 10, 11, 15 and 16; still open in 1–9, 12–14 and 17–19.
 - `docs/requirements.md` and `docs/design.md` (mine; Markdown formatting by AI, entry 7). `docs/tasks.md` (9 slices, AI-drafted from them, entry 8).
 - `docs/UserStories_Candidates.md`: 16 AI-drafted candidate user stories (US-1…US-16), out-of-scope candidates, and one EARS example, as input for my spec (`AI_LOG.md` entry 4).
 
@@ -208,7 +208,11 @@ My optional mode for understanding the code as it's built, which directly prepar
 
 **Slice 9 done, committed (2026-10-30):** `scripts/simulate_driver.py` (`python -m scripts.simulate_driver ID [--delay S] [--base-url URL]`, standard library only): reads `GET /orders/{id}/tracking`, then one `PATCH` per `next_status()` step with `sleep(delay)` before each, printing status and ETA; never sends `CANCELLED`; API error → error code on stderr, exit 1; already final → "nothing to advance", exit 0; API unreachable → exit 1 (A5); `--delay` < 0 → usage error. `send` / `sleep` injectable (A4). `tests/test_simulate_driver.py` (11 tests). 171 tests pass, ruff clean, three mutation checks caught; live run against uvicorn reached `DELIVERED`. README and `docs/verification.md` (Slice 9 section, tested as written) updated. `AI_LOG.md` entry 18.
 
-**All 9 slices built.** Next is "After Slice 9" in `docs/tasks.md` (prepared, not started).
+**All 9 slices built.**
+
+**After Slice 9 done, committed (2026-10-30):** (1) clean-clone regression with the README commands: fresh venv (3.11.0), `pip install` from PyPI, 171 passed, ruff clean, app + simulator OK; (2) traceability: all 23 criteria (TRK-01..24, no TRK-19) cited by test names in the listed files, no `datetime.now` outside `src/clock.py`; `tasks.md` table gained TRK-03 → Slice 7 / `test_eta_updates.py` and the named TRK-18 test; (3) `design.md` diagrams synced: component diagram (simulator arrows go to the right routes; simulator imports `next_status`) and sequence diagram (`distance_km` step). `docs/verification.md` made clean-checkout ready (Python 3.11 check, commit table, Part B final checks) and run end to end in a fresh clone: 44 non-live checks and every live check matched. README intro and Python note fixed. `AI_LOG.md` entry 19.
+
+**Decided (2026-10-30), stretch goal:** a simple front-end page (PDF stretch option). Not started; earns credit only if verified and documented like the core feature.
 
 **Decided (2026-10-30), git:** `.claude/` is committed, for transparency. The baseline goes in as its own first commit, then each slice as its own commit (Slice 1, Slice 2, …). Repo-local identity (set after `git init`, not `--global`): `user.name = Anthony Dominguez`, `user.email = adomin10@nyit.edu` (verified primary email on GitHub account `adomin10`; pushes use that login).
 
@@ -217,7 +221,7 @@ My optional mode for understanding the code as it's built, which directly prepar
 
 **Next**
 1. Review the baseline and fill in my `AI_LOG.md` fields for entries 1–5.
-2. The "After Slice 9" steps in `docs/tasks.md`.
+2. Stretch goal (front-end page): review `docs/requirements_frontend.md` and `docs/design_frontend.md`, then build when I say go.
 
 ## Requirements (every change must)
 

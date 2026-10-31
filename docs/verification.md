@@ -5,7 +5,7 @@
 ## Overview
 
 - This guide lets a reviewer check every slice of Live Order Tracking independently: run its tests, recompute its expected values by hand, break it on purpose to see the tests catch it, and watch it work in the running app.
-- Each slice section stands on its own. Do **Part A** once, then any slice section in any order.
+- Each slice section stands on its own. Do **Part A** once, then any slice section in any order. **Part B** holds the final whole-feature checks.
 - The slices, criteria (`TRK-xx`) and design are in [tasks.md](tasks.md), [requirements.md](requirements.md) and [design.md](design.md). Test names start with the criterion they prove (Ex: `test_trk03_...`).
 - A section is added to this guide by each slice, in the same commit as the slice.
 
@@ -15,13 +15,15 @@
 
 ### A1. Requirements
 
-- Python **3.11** (the project uses 3.11.0), Git.
+- Python **3.11** (the project is developed and tested with 3.11.0), Git.
+- Start from a fresh clone: `git clone <repository URL>`, then `cd` into it. Everything below runs from that folder, and nothing outside it is needed.
 - Commands are for **Windows PowerShell**, run from the project folder. On macOS / Linux, use `.venv/bin/python` instead of `.venv\Scripts\python`; the live checks use PowerShell's `Invoke-RestMethod`, which can be replaced by `curl`.
 
 ### A2. Create the environment and run everything
 
 ```powershell
-python -m venv .venv
+python -m venv .venv                      # if several Pythons are installed on Windows: py -3.11 -m venv .venv
+.venv\Scripts\python --version                # must say Python 3.11.x
 .venv\Scripts\python -m pip install -r requirements.txt
 .venv\Scripts\python -m pytest
 .venv\Scripts\python -m ruff check .
@@ -59,7 +61,8 @@ git switch main                   # come back to the latest version
 | `15b56c7` | Slice 7: ETA recomputed on every status change | 149 |
 | `59800af` | This verification guide (Slices 1-7) | 149 |
 | `095111d` | Slice 8: `GET /orders/{id}/tracking` with polling hint | 160 |
-| (Slice 9 commit) | Slice 9: driver simulator script | 171 |
+| `ef11430` | Slice 9: driver simulator script | 171 |
+| (latest commit) | Final checks: clean-checkout regression, traceability, design.md diagrams | 171 |
 
 > **Note:** `ruff format --check` reports `docs/design.md` at commits `2520408` and `9d78fd6`. That is real history: commit `a4e6e41` excludes `docs/` from ruff.
 
@@ -518,3 +521,35 @@ Then stop the server (Ctrl + C) and run the simulator once more: `.venv\Scripts\
 - Run `.venv\Scripts\python -m pytest tests/test_simulate_driver.py`. Expected: `2 failed`.
 
 **Passes when:** 11 tests pass, the live run reaches `DELIVERED` with exit code 0, the final-order, unknown-order and server-down runs behave as above, and the mutation is caught.
+
+---
+
+## Part B: Final checks (after Slice 9)
+
+These are the whole-feature checks from **After Slice 9** in [tasks.md](tasks.md). Run them on a fresh clone.
+
+**B1. Regression from a clean checkout.** Do Part A2 in a fresh clone. Expected: the latest count from A3 (171), `All checks passed!`, and `N files already formatted`. Then start the app (A4) and run the simulator on a new order (Slice 9 live check).
+
+**B2. Every criterion has a test.** List the criterion IDs that appear in test names:
+
+```powershell
+.venv\Scripts\python -m pytest --collect-only -q | Select-String -Pattern "trk\d\d" -AllMatches | ForEach-Object { $_.Matches.Value } | Sort-Object -Unique
+```
+
+Expected: 23 IDs, `trk01` to `trk24` with no `trk19` (TRK-19 was removed from [requirements.md](requirements.md); TRK-16 covers it). Compare them with the **Traceability** table in [tasks.md](tasks.md), which also names the test file for each one.
+
+**B3. Only the clock reads the real time** (TRK-18, tasks.md assumption A6):
+
+```powershell
+Get-ChildItem -Recurse -Include *.py src, scripts | Select-String -Pattern "datetime.now", "utcnow", "date.today", "time.time()" -SimpleMatch
+```
+
+Expected: exactly one line, `src\clock.py`: `return datetime.now(UTC)`.
+
+**B4. The diagrams match the code.** Open [design.md](design.md) and compare:
+
+- **Component Diagram:** every arrow is a real import or HTTP call. Ex: `simulate_driver.py` calls `GET .../tracking` on `routes/tracking.py` and `PATCH .../status` on `routes/orders.py`, and imports `next_status` from `tracking/status_flow.py`; `services/orders.py` calls `services/tracking.py` (`start_tracking`), never the other way around.
+- **Status Change - Sequence Diagram:** the calls in `change_status` (`src/services/tracking.py`) happen in the drawn order: `parse_status`, `get_order_for_tracking`, `validate_transition`, `clock()`, `distance_km`, `compute_eta`, then inside `with conn:` `update_status_if` and `add_history`.
+- **Status Flow - State Diagram:** the same arrows as `ALLOWED_TRANSITIONS` in `src/tracking/status_flow.py`.
+
+**Passes when:** B1 to B3 match exactly, and every B4 comparison holds.

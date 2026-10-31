@@ -32,7 +32,7 @@
 |---|---|---|
 | TRK-01 | 4 | `test_tracking_placement.py` |
 | TRK-02 | 6 | `test_status_transitions.py` |
-| TRK-03 | 1, 6 | `test_status_flow.py`, `test_status_transitions.py` |
+| TRK-03 | 1, 6, 7 | `test_status_flow.py`, `test_status_transitions.py`, `test_eta_updates.py` |
 | TRK-04 | 1, 6 | `test_status_flow.py`, `test_status_transitions.py` |
 | TRK-05 | 1, 6 | `test_status_flow.py`, `test_status_transitions.py` |
 | TRK-06 | 6, 8 | `test_status_transitions.py`, `test_tracking_endpoint.py` |
@@ -47,7 +47,7 @@
 | TRK-15 | 2, 5 | `test_eta.py`, `test_order_coordinates.py` |
 | TRK-16 | 2, 4 | `test_eta.py`, `test_tracking_placement.py` |
 | TRK-17 | 2, 7 | `test_eta.py`, `test_eta_updates.py` |
-| TRK-18 | 4, 6, 7, 8 | exact-timestamp assertions (see A6) |
+| TRK-18 | 4, 6, 7, 8 | exact-timestamp assertions (see A6), plus `test_tracking_placement.py` (one clock read) |
 | TRK-20 | 5 | `test_order_coordinates.py` |
 | TRK-21 | 9 | `test_simulate_driver.py` |
 | TRK-22 | 9 | `test_simulate_driver.py` |
