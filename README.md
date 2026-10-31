@@ -60,7 +60,16 @@ POST /orders
 
 Rules: 1–50 items, quantity 1–100 per item, address 1–200 characters after trimming, and every item must be on that restaurant's menu. `delivery_lat` and `delivery_lng` are optional: send both or neither, with latitude from -90 to 90 and longitude from -180 to 180 (limits included). The order starts as `PLACED`, and each line keeps the price at order time.
 
-Order responses (from `POST /orders` and `GET /orders/{id}`) include `estimated_arrival_at` (ISO 8601, UTC, e.g. `"2026-10-30T12:29:00Z"`): the time the order was placed, plus the restaurant's average prep time, plus travel time. Travel is 3 minutes per km, rounded up to a whole minute. The distance is the straight-line (haversine) distance from the restaurant to the delivery coordinates, rounded to 0.01 km; an order without coordinates uses 3.0 km (9 minutes).
+Order responses (from `POST /orders`, `GET /orders/{id}` and `PATCH /orders/{id}/status`) include `estimated_arrival_at` (ISO 8601, UTC, e.g. `"2026-10-30T12:29:00Z"`). It is recomputed every time the status changes: the time of that change plus the minutes still to go for the new status.
+
+| Status | Minutes added to the time of the change |
+|---|---|
+| `PLACED`, `PREPARING` | prep + travel |
+| `READY` | 5 (waiting for the driver) + travel |
+| `PICKED_UP` | travel |
+| `DELIVERED`, `CANCELLED` | none: `estimated_arrival_at` is `null` |
+
+Prep is the restaurant's average prep time. Travel is 3 minutes per km, rounded up to a whole minute; the distance is the straight-line (haversine) distance from the restaurant to the delivery coordinates, rounded to 0.01 km, or 3.0 km (9 minutes) for an order without coordinates. A rejected status change leaves the ETA as it was.
 
 **Update status**
 
@@ -76,7 +85,7 @@ PLACED -> PREPARING -> READY -> PICKED_UP -> DELIVERED
 PLACED -> CANCELLED
 ```
 
-`DELIVERED` and `CANCELLED` are final. Anything else (the same status again, skipping a step, going backwards, or leaving a final status) is rejected and changes nothing. Each allowed change is recorded in the order's status history with the time it happened. Checks run in this order: unknown status (422), unknown order (404), then the transition (409). For now, a status change does not update the estimated arrival time.
+`DELIVERED` and `CANCELLED` are final. Anything else (the same status again, skipping a step, going backwards, or leaving a final status) is rejected and changes nothing. Each allowed change is recorded in the order's status history with the time it happened. Checks run in this order: unknown status (422), unknown order (404), then the transition (409).
 
 **Errors** always have this shape:
 

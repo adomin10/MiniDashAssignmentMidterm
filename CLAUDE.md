@@ -75,7 +75,7 @@ src/
   clock.py            Clock type, utc_now
   db.py, schema.sql   connect(), init_db(); idempotent schema (append new tables at the end); Track C tables restaurant_locations, order_tracking, order_status_history (Slice 3)
   seed.py             5 restaurants, 15 menu items, 5 restaurant locations
-tests/                conftest.py (temp DB + fixed clock per test, count_rows), test_restaurants.py, test_orders.py, test_status_flow.py, test_eta.py, test_schema.py, test_tracking_placement.py, test_order_coordinates.py, test_status_transitions.py
+tests/                conftest.py (temp DB + fixed clock per test, count_rows), test_restaurants.py, test_orders.py, test_status_flow.py, test_eta.py, test_schema.py, test_tracking_placement.py, test_order_coordinates.py, test_status_transitions.py, test_eta_updates.py
 AI_LOG.md             AI usage log (8+ entries, Appendix B template)
 README.md             how to run the app and the tests; endpoint and error reference
 CLAUDE.md             this file: my AI rules file. It is the project's AGENTS.md; no separate AGENTS.md
@@ -178,7 +178,7 @@ My optional mode for understanding the code as it's built, which directly prepar
 - Project setup: this `CLAUDE.md`, `.claude/` (skills `spec`, `walkthrough`, `quiz`, `ailog`; output style `learn`; `settings.local.json`), `docs/learning/profile.md` + `log.md`. Ported and adapted from `ExternalReferences/.claude` (setup reference only).
 - Environment: `.venv` (Python 3.11.0) with the approved dependencies, `requirements.txt` (pinned), `pyproject.toml`, `.gitignore` (prepared for later; review before the first commit).
 - **Baseline** (Appendix C, AI-generated): `src/`, `tests/`, `README.md`. Verified: 18 tests pass, `ruff check` and `ruff format --check` clean, two mutation checks caught (line total `*` → `+`; menu lookup ignoring the restaurant), live uvicorn smoke run of all five endpoints plus a 404.
-- `AI_LOG.md`: entries 1–2 (setup), 3 (baseline), 4 (candidate user stories), 5 (`CLAUDE.md` update for the `docs/` move), 6 (Mermaid guide), 7 (Markdown formatting of requirements/design), 8 (`/spec` + `tasks.md`), 9 (Slice 1), 10 (Slice 2), 11 (Slice 3), 12 (Slice 4), 13 (Slice 5), 14 (Slice 6). My `TODO(me)` fields are filled in for 10 and 11; still open in 1–9 and 12–14.
+- `AI_LOG.md`: entries 1–2 (setup), 3 (baseline), 4 (candidate user stories), 5 (`CLAUDE.md` update for the `docs/` move), 6 (Mermaid guide), 7 (Markdown formatting of requirements/design), 8 (`/spec` + `tasks.md`), 9 (Slice 1), 10 (Slice 2), 11 (Slice 3), 12 (Slice 4), 13 (Slice 5), 14 (Slice 6), 15 (Slice 7). My `TODO(me)` fields are filled in for 10 and 11; still open in 1–9 and 12–15.
 - `docs/requirements.md` and `docs/design.md` (mine; Markdown formatting by AI, entry 7). `docs/tasks.md` (9 slices, AI-drafted from them, entry 8).
 - `docs/UserStories_Candidates.md`: 16 AI-drafted candidate user stories (US-1…US-16), out-of-scope candidates, and one EARS example, as input for my spec (`AI_LOG.md` entry 4).
 
@@ -198,7 +198,9 @@ My optional mode for understanding the code as it's built, which directly prepar
 
 **Slice 6 done, committed (2026-10-30):** `PATCH /orders/{id}/status` now goes through `services/tracking.change_status` (API contract change, planned in design.md): `UNKNOWN_STATUS` 422 → `ORDER_NOT_FOUND` 404 → `CANCEL_NOT_ALLOWED` / `INVALID_TRANSITION` 409 (new `ConflictError` handler); a valid change does a conditional update (`WHERE id = ? AND status = ?`, TRK-07) plus a history row in one transaction. Baseline `update_status` removed from services and repository. `tests/test_status_transitions.py` (25 tests). 143 tests pass, ruff clean, four mutation checks caught. The ETA is still not recomputed on a change (Slice 7). `AI_LOG.md` entry 14.
 
-**Not started:** Slices 7–9.
+**Slice 7 done, committed (2026-10-30):** every applied status change recomputes the ETA (`compute_eta` for the new status, at the change time) and stores it in the same transaction; `DELIVERED` / `CANCELLED` store null; a rejected change keeps the stored ETA. `get_order_for_tracking` now also reads prep time, restaurant location and delivery coordinates; `update_status_if` writes the ETA only when the status update hit 1 row. `tests/test_eta_updates.py` (6 tests, including design.md's worked example exactly). 149 tests pass, ruff clean, three mutation checks caught. `AI_LOG.md` entry 15.
+
+**Not started:** Slices 8–9.
 
 **Decided (2026-10-30), git:** `.claude/` is committed, for transparency. The baseline goes in as its own first commit, then each slice as its own commit (Slice 1, Slice 2, …). Repo-local identity (set after `git init`, not `--global`): `user.name = Anthony Dominguez`, `user.email = adomin10@nyit.edu` (verified primary email on GitHub account `adomin10`; pushes use that login).
 
@@ -207,7 +209,7 @@ My optional mode for understanding the code as it's built, which directly prepar
 
 **Next**
 1. Review the baseline and fill in my `AI_LOG.md` fields for entries 1–5.
-2. Slice 7 (ETA recomputed on every status change).
+2. Slice 8 (`GET /orders/{id}/tracking` with polling hint).
 
 ## Requirements (every change must)
 

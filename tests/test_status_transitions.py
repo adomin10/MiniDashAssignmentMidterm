@@ -168,8 +168,11 @@ def test_trk07_stale_read_loses_the_race(client, db_path, monkeypatch):
     place_and_move(client, "PREPARING")  # another request already moved it to PREPARING
     before = snapshot(db_path)
     # This request read the order before that change landed, so it still sees PLACED.
+    real_read = tracking_repo.get_order_for_tracking
     monkeypatch.setattr(
-        tracking_repo, "get_order_for_tracking", lambda conn, oid: {"status": "PLACED"}
+        tracking_repo,
+        "get_order_for_tracking",
+        lambda conn, oid: {**real_read(conn, oid), "status": "PLACED"},
     )
 
     response = client.patch("/orders/1/status", json={"status": "PREPARING"})

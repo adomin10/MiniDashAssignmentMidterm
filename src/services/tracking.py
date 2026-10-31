@@ -31,7 +31,8 @@ def start_tracking(
 
 
 def change_status(conn: sqlite3.Connection, clock: Clock, order_id: int, raw_status: str) -> None:
-    """Move the order to raw_status if the status flow allows it, and record it in the history.
+    """Move the order to raw_status if the status flow allows it, recompute its ETA (TRK-13),
+    and record the change in the history.
 
     Checks in this order: UNKNOWN_STATUS (422), ORDER_NOT_FOUND (404), then CANCEL_NOT_ALLOWED /
     INVALID_TRANSITION (409). A rejected change writes nothing.
@@ -44,9 +45,17 @@ def change_status(conn: sqlite3.Connection, clock: Clock, order_id: int, raw_sta
     validate_transition(order_id, current, target)
 
     changed_at = clock()
-    with conn:  # status + history commit together or not at all (TRK-08)
+    distance = distance_km(
+        order["rest_lat"], order["rest_lng"], order["delivery_lat"], order["delivery_lng"]
+    )
+    eta = compute_eta(target, changed_at, order["avg_prep_minutes"], distance)  # None if final
+    eta_text = None if eta is None else eta.isoformat()
+
+    with conn:  # status, ETA and history commit together or not at all (TRK-08)
         # Only updates if the status is still the one read above; else someone moved it first.
-        if not tracking_repo.update_status_if(conn, order_id, current.value, target.value):
+        if not tracking_repo.update_status_if(
+            conn, order_id, current.value, target.value, eta_text
+        ):
             raise ConflictError(
                 "INVALID_TRANSITION",
                 f"Cannot move order {order_id} from {current} to {target}: "

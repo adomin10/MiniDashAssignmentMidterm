@@ -31,16 +31,36 @@ def insert_tracking(
 
 
 def get_order_for_tracking(conn: sqlite3.Connection, order_id: int) -> dict | None:
-    row = conn.execute("SELECT status FROM orders WHERE id = ?", (order_id,)).fetchone()
+    """The order's status plus everything its ETA needs, in one query."""
+    row = conn.execute(
+        "SELECT o.status, r.avg_prep_minutes, l.lat AS rest_lat, l.lng AS rest_lng,"
+        " t.delivery_lat, t.delivery_lng"
+        " FROM orders o"
+        " JOIN restaurants r ON r.id = o.restaurant_id"
+        " LEFT JOIN restaurant_locations l ON l.restaurant_id = o.restaurant_id"
+        " LEFT JOIN order_tracking t ON t.order_id = o.id"
+        " WHERE o.id = ?",
+        (order_id,),
+    ).fetchone()
     return dict(row) if row else None
 
 
-def update_status_if(conn: sqlite3.Connection, order_id: int, expected: str, new: str) -> bool:
-    """Set the status only if it is still `expected`. False if someone else changed it first."""
+def update_status_if(
+    conn: sqlite3.Connection, order_id: int, expected: str, new: str, eta: str | None
+) -> bool:
+    """Set the status and ETA only if the status is still `expected`.
+
+    False (and nothing changed) if someone else changed the status first.
+    """
     cursor = conn.execute(
         "UPDATE orders SET status = ? WHERE id = ? AND status = ?", (new, order_id, expected)
     )
-    return cursor.rowcount == 1
+    if cursor.rowcount != 1:
+        return False
+    conn.execute(
+        "UPDATE order_tracking SET estimated_arrival_at = ? WHERE order_id = ?", (eta, order_id)
+    )
+    return True
 
 
 def add_history(conn: sqlite3.Connection, order_id: int, status: str, changed_at: str) -> None:

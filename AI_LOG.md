@@ -211,3 +211,18 @@ One entry per significant AI interaction, using the Appendix B template from the
 | What I verified | Full suite: 143 passed. The 25 Slice 6 tests passed, and ruff check and format were clean. Read change_status and confirmed the order of steps: parse, then load, then validate, then clock, then the status update and history row in one with conn: block. Confirmed the AND status = ? race guard in update_status_if. Removed the guard myself: test_trk07_stale_read_loses_the_race failed (1 failed, 24 passed), and 143 passed again after reverting. Live run: a skip, a late cancel, a same-status repeat and a move after DELIVERED were each 409 with the right code. The full flow went through. |
 | What I changed and why | Accepted removing the baseline update_status, since change_status replaces it per design.md. Accepted the baseline test now expecting UNKNOWN_STATUS (TRK-05) and StatusUpdate.status being a plain str so that code can be returned. Accepted that the ETA is not recomputed on a status change until Slice 7. |
 | Outcome | Slice 6 complete and checked by hand. PATCH /orders/{id}/status enforces the status flow, records history in the same transaction, and rejects a lost race with 409. |
+
+---
+
+### Entry 15
+
+| Field | Entry |
+|---|---|
+| Entry # / date | 15 / Oct 30, 2026, ~9:05 pm |
+| Tool, model, mode | Claude Code (VS Code extension), Claude Opus 5.5 (`claude-opus-5-5`), agent mode with auto permissions |
+| Slice | Slice 7: ETA recomputed on every status change |
+| Prompt (verbatim or summarized) | Verbatim: "Verified. Slice 6 accepted for commit. New objective to follow: Primary Objective: Begin development of "Slice 7: ETA recomputed on every status change." Output step-by-step instructions for manual verification as necessary." (The same message also asked for per-slice manual verification instructions; that work is logged in entry 16.) |
+| What the AI produced | First it committed Slice 6 (`cb1443f`). For Slice 7: `change_status` now computes the distance and `compute_eta` for the new status at the change time, and passes the ETA (null for a final status) to `update_status_if`, which writes it to `order_tracking` only after the conditional status update hit 1 row, inside the same transaction. `get_order_for_tracking` now reads status, prep time, restaurant location and delivery coordinates in one query. It updated the Slice 6 race test's fake read so it keeps those new fields. README: an ETA-per-status table. New `tests/test_eta_updates.py` (6 tests: design.md's worked example exactly, using a delivery point 0.036° north of restaurant 1 = 4.00 km, with the distance worked out by hand; cancel clears the ETA; three rejected changes keep the stored ETA after the clock has moved; a failed history write keeps the ETA). Three mutation checks were all caught. |
+| What I verified | TODO(me) |
+| What I changed and why | TODO(me) |
+| Outcome | TODO(me) |
