@@ -41,8 +41,8 @@ Each test gets its own temporary database and a fixed clock, so the tests never 
 |---|---|---|---|
 | GET | `/restaurants` | List restaurants: name, cuisine, opening hours (`opens_at`/`closes_at`, `HH:MM`), average prep time | 200 |
 | GET | `/restaurants/{id}/menu` | Menu items (id, name, price in cents) for one restaurant | 200 |
-| POST | `/orders` | Place an order; returns the new order | 201 |
-| GET | `/orders/{id}` | One order with its items, totals, and status | 200 |
+| POST | `/orders` | Place an order; returns the new order with its estimated arrival time | 201 |
+| GET | `/orders/{id}` | One order with its items, totals, status, and estimated arrival time | 200 |
 | PATCH | `/orders/{id}/status` | Set the order status | 200 |
 
 **Place an order**
@@ -58,6 +58,8 @@ POST /orders
 
 Rules: 1–50 items, quantity 1–100 per item, address 1–200 characters after trimming, and every item must be on that restaurant's menu. The order starts as `PLACED`, and each line keeps the price at order time.
 
+Order responses (from `POST /orders` and `GET /orders/{id}`) include `estimated_arrival_at` (ISO 8601, UTC, e.g. `"2026-10-30T12:29:00Z"`): the time the order was placed, plus the restaurant's average prep time, plus travel time. Travel is 3 minutes per km, rounded up to a whole minute. Orders don't carry delivery coordinates yet, so every order uses the default distance of 3.0 km (9 minutes).
+
 **Update status**
 
 ```json
@@ -65,7 +67,7 @@ PATCH /orders/1/status
 {"status": "PREPARING"}
 ```
 
-Allowed values: `PLACED`, `PREPARING`, `READY`, `PICKED_UP`, `DELIVERED`, `CANCELLED`. The baseline accepts any of them in any order; enforcing a status flow is part of the feature track.
+Allowed values: `PLACED`, `PREPARING`, `READY`, `PICKED_UP`, `DELIVERED`, `CANCELLED`. The baseline accepts any of them in any order; enforcing a status flow is part of the feature track. For now, a status change does not update the estimated arrival time.
 
 **Errors** always have this shape:
 

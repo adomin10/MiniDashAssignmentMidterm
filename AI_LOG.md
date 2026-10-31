@@ -166,3 +166,18 @@ One entry per significant AI interaction, using the Appendix B template from the
 | What I verified | Checked the new tables and index against design.md’s DDL, and that the baseline statements are unchanged. |
 | What I changed and why | None. |
 | Outcome | Slice 3 complete: tracking tables and seeded restaurant locations, with passing tests, committed. |
+
+---
+
+### Entry 12
+
+| Field | Entry |
+|---|---|
+| Entry # / date | 12 / Oct 30, 2026, ~7:55 pm |
+| Tool, model, mode | Claude Code (VS Code extension), Claude Opus 5.5 (`claude-opus-5-5`), agent mode with auto permissions |
+| Slice | Slice 4: Tracking starts when an order is placed |
+| Prompt (verbatim or summarized) | Verbatim (last part of a longer message that also filled in entry 11 and set the logging rule): "Afterwards, begin development of Slice 4 and log it." |
+| What the AI produced | `src/repository/tracking.py` (`get_restaurant_for_eta`, `insert_tracking`, `add_history`), `src/services/tracking.py` (`start_tracking`), and changes to `place_order` (one clock read shared by `created_at` and the `PLACED` history entry; `start_tracking` called inside the existing `with conn:`), `repository/orders.get_order` (`LEFT JOIN order_tracking` for `estimated_arrival_at`), the `Order` model, `EXPECTED_ORDER` in `tests/test_orders.py`, and the README. New `tests/test_tracking_placement.py` (6 tests). Beyond tasks.md it added a second restaurant (prep 12) to the ETA test and a test with a clock that moves on every read, which proves there is one clock read. Of three mutation checks, the double clock read was caught only by that extra test. It flagged that `PATCH` responses now show the placement ETA unchanged until Slice 7, and that an order for a restaurant with no location row (only possible in a pre-Slice-3 DB) would fail with a 500. |
+| What I verified | Checked the example ETA by hand: 12:00 + 20 min prep + 9 min travel at the 3.0 km default = 12:29, which matches. Verified mutation check to prove tests actually catch mistakes. Success.|
+| What I changed and why | None. Accepted that PATCH stays unchanged until Slices 6–7 and that the coordinates are always None until Slice 5, both as planned in design.md and tasks.md. |
+| Outcome | Slice 4 complete. Tests passed successfully. On track to begin Slice 5.|

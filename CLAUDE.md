@@ -67,15 +67,15 @@ src/
   main.py             uvicorn entry point (app = create_app())
   app.py              create_app(db_path, clock): DB init, routers, error handlers
   routes/             HTTP only: restaurants.py, orders.py, deps.py (Conn, AppClock, IdPath), error_handlers.py
-  services/           business rules: restaurants.py, orders.py
-  repository/         all SQL, parameterized: restaurants.py, orders.py
+  services/           business rules: restaurants.py, orders.py, tracking.py
+  repository/         all SQL, parameterized: restaurants.py, orders.py, tracking.py
   tracking/           pure Track C domain rules: status_flow.py (Slice 1), eta.py (Slice 2)
   models.py           Pydantic request/response models, OrderStatus, MAX_ID
   errors.py           NotFoundError, InvalidRequestError, ConflictError
   clock.py            Clock type, utc_now
   db.py, schema.sql   connect(), init_db(); idempotent schema (append new tables at the end); Track C tables restaurant_locations, order_tracking, order_status_history (Slice 3)
   seed.py             5 restaurants, 15 menu items, 5 restaurant locations
-tests/                conftest.py (temp DB + fixed clock per test, count_rows), test_restaurants.py, test_orders.py, test_status_flow.py, test_eta.py, test_schema.py
+tests/                conftest.py (temp DB + fixed clock per test, count_rows), test_restaurants.py, test_orders.py, test_status_flow.py, test_eta.py, test_schema.py, test_tracking_placement.py
 AI_LOG.md             AI usage log (8+ entries, Appendix B template)
 README.md             how to run the app and the tests; endpoint and error reference
 CLAUDE.md             this file: my AI rules file. It is the project's AGENTS.md; no separate AGENTS.md
@@ -178,7 +178,7 @@ My optional mode for understanding the code as it's built, which directly prepar
 - Project setup: this `CLAUDE.md`, `.claude/` (skills `spec`, `walkthrough`, `quiz`, `ailog`; output style `learn`; `settings.local.json`), `docs/learning/profile.md` + `log.md`. Ported and adapted from `ExternalReferences/.claude` (setup reference only).
 - Environment: `.venv` (Python 3.11.0) with the approved dependencies, `requirements.txt` (pinned), `pyproject.toml`, `.gitignore` (prepared for later; review before the first commit).
 - **Baseline** (Appendix C, AI-generated): `src/`, `tests/`, `README.md`. Verified: 18 tests pass, `ruff check` and `ruff format --check` clean, two mutation checks caught (line total `*` → `+`; menu lookup ignoring the restaurant), live uvicorn smoke run of all five endpoints plus a 404.
-- `AI_LOG.md`: entries 1–2 (setup), 3 (baseline), 4 (candidate user stories), 5 (`CLAUDE.md` update for the `docs/` move), 6 (Mermaid guide), 7 (Markdown formatting of requirements/design), 8 (`/spec` + `tasks.md`), 9 (Slice 1), 10 (Slice 2), 11 (Slice 3). My `TODO(me)` fields are filled in for 10 and 11; still open in 1–9.
+- `AI_LOG.md`: entries 1–2 (setup), 3 (baseline), 4 (candidate user stories), 5 (`CLAUDE.md` update for the `docs/` move), 6 (Mermaid guide), 7 (Markdown formatting of requirements/design), 8 (`/spec` + `tasks.md`), 9 (Slice 1), 10 (Slice 2), 11 (Slice 3), 12 (Slice 4). My `TODO(me)` fields are filled in for 10 and 11; still open in 1–9 and 12.
 - `docs/requirements.md` and `docs/design.md` (mine; Markdown formatting by AI, entry 7). `docs/tasks.md` (9 slices, AI-drafted from them, entry 8).
 - `docs/UserStories_Candidates.md`: 16 AI-drafted candidate user stories (US-1…US-16), out-of-scope candidates, and one EARS example, as input for my spec (`AI_LOG.md` entry 4).
 
@@ -192,7 +192,9 @@ My optional mode for understanding the code as it's built, which directly prepar
 
 **Slice 3 done, committed (2026-10-30):** schema change approved by me. `src/schema.sql` (3 tables + index appended), `src/seed.py` (`RESTAURANT_LOCATIONS`), `tests/test_schema.py` (5 tests). 97 tests pass, ruff clean, two mutation checks caught. Known: a DB created before Slice 3 gets the tables but no locations (seed runs only on an empty DB); delete it to rebuild. `AI_LOG.md` entry 11.
 
-**Not started:** Slices 4–9.
+**Slice 4 done, committed (2026-10-30):** placing an order writes the `order_tracking` row (first ETA) and the `PLACED` history entry in the same transaction, from one clock read. `POST /orders` and `GET /orders/{id}` return `estimated_arrival_at` (additive API change, planned in design.md). New `src/repository/tracking.py`, `src/services/tracking.py`, `tests/test_tracking_placement.py` (6 tests). 103 tests pass, ruff clean, three mutation checks caught. Interim until Slices 6–7: `PATCH` still accepts any status, writes no history, and leaves the placement ETA as is. `AI_LOG.md` entry 12.
+
+**Not started:** Slices 5–9.
 
 **Decided (2026-10-30), git:** `.claude/` is committed, for transparency. The baseline goes in as its own first commit, then each slice as its own commit (Slice 1, Slice 2, …). Repo-local identity (set after `git init`, not `--global`): `user.name = Anthony Dominguez`, `user.email = adomin10@nyit.edu` (verified primary email on GitHub account `adomin10`; pushes use that login).
 
@@ -201,7 +203,7 @@ My optional mode for understanding the code as it's built, which directly prepar
 
 **Next**
 1. Review the baseline and fill in my `AI_LOG.md` fields for entries 1–5.
-2. Slice 4 (tracking starts when an order is placed).
+2. Slice 5 (delivery coordinates on `POST /orders`).
 
 ## Requirements (every change must)
 

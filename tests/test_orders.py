@@ -15,6 +15,7 @@ EXPECTED_ORDER = {
     "status": "PLACED",
     "address": "16 W 61st St, New York, NY",
     "created_at": "2026-10-30T12:00:00Z",
+    "estimated_arrival_at": "2026-10-30T12:29:00Z",  # 12:00 + 20 prep + 9 travel (3.0 km)
     "items": [
         {
             "menu_item_id": 1,

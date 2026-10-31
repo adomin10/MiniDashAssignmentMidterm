@@ -61,6 +61,7 @@ class Order(BaseModel):
     status: OrderStatus
     address: str
     created_at: datetime
+    estimated_arrival_at: datetime | None  # null once DELIVERED or CANCELLED (TRK-17)
     items: list[OrderItemOut]
     total_cents: int
 

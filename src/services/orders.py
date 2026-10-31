@@ -7,6 +7,7 @@ from src.errors import InvalidRequestError, NotFoundError
 from src.models import OrderCreate, OrderStatus
 from src.repository import orders as orders_repo
 from src.repository import restaurants as restaurants_repo
+from src.services import tracking as tracking_service
 
 
 def place_order(conn: sqlite3.Connection, clock: Clock, request: OrderCreate) -> dict:
@@ -31,15 +32,19 @@ def place_order(conn: sqlite3.Connection, clock: Clock, request: OrderCreate) ->
     ]
     total_cents = sum(quantity * unit_price for _, quantity, unit_price in lines)
 
-    with conn:  # order + lines commit together or not at all
+    placed_at = clock()  # read once: created_at and the PLACED history entry must match (TRK-01)
+    with conn:  # order, lines, tracking row and PLACED history commit together or not at all
         order_id = orders_repo.insert_order(
             conn,
             request.restaurant_id,
             OrderStatus.PLACED.value,
             total_cents,
             request.address,
-            clock().isoformat(),
+            placed_at.isoformat(),
             lines,
+        )
+        tracking_service.start_tracking(
+            conn, order_id, request.restaurant_id, placed_at, None, None
         )
     return get_order(conn, order_id)
 

@@ -29,8 +29,9 @@ def insert_order(
 
 def get_order(conn: sqlite3.Connection, order_id: int) -> dict | None:
     row = conn.execute(
-        "SELECT id, restaurant_id, status, total_cents, address, created_at"
-        " FROM orders WHERE id = ?",
+        "SELECT o.id, o.restaurant_id, o.status, o.total_cents, o.address, o.created_at,"
+        " t.estimated_arrival_at"
+        " FROM orders o LEFT JOIN order_tracking t ON t.order_id = o.id WHERE o.id = ?",
         (order_id,),
     ).fetchone()
     return dict(row) if row else None
